@@ -12,7 +12,7 @@ Layout (`TreyThomasCodes.Nt8Automater/`, builds `NT8Automater.exe`):
 - `MainWindow.xaml(.cs)` - settings form, Run/Stop, live progress list. Minimizes itself during a run so automation clicks can't land on it.
 - `Automation/NinjaTraderAutomator.cs` - the UI automation. Honors a `CancellationToken` between steps (Stop button / Ctrl+C).
 - `Automation/AutomationRunner.cs` - wraps a run: new log file, maps exceptions to messages and exit codes (`ExitCodes`: 0 success, 1 failed, 2 stopped). Shared by the window and headless mode.
-- `Settings/` - `AppSettings` (JSON in `%APPDATA%\NT8Automater\settings.json`), `CredentialStore` (username/password in Windows Credential Manager, target `NT8Automater/NinjaTrader`, via P/Invoke), `WindowsStartup` (HKCU Run key), `EnvironmentSettings` (v1 `NT8A_*` env vars).
+- `Settings/` - `AppSettings` (JSON in `%APPDATA%\NT8Automater\settings.json`), `CredentialStore` (username/password in Windows Credential Manager, target `NT8Automater/NinjaTrader`, via P/Invoke), `WindowsStartup` (HKCU Run key), `EnvironmentSettings` (v1 `NT8A_*` env vars), `V1Migration` (one-time move of env vars into Credential Manager/settings.json, removes user-scope vars; offered only in interactive launches, recorded via `AppSettings.V1MigrationDone`), `LegacyStartup` (finds v1 auto-starts: Startup-folder shortcuts/scripts and scheduled tasks; only user Startup-folder shortcuts are deleted automatically).
 
 ## Build & Run
 

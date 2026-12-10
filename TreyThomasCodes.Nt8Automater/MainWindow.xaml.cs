@@ -50,7 +50,11 @@ public partial class MainWindow : Window
     async void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!_autorun)
+        {
+            // Only offered when someone is at the keyboard; never block an automatic run with a question.
+            OfferV1Migration();
             return;
+        }
         if (!IsFormComplete())
         {
             StatusText.Text = "Finish filling in your settings, then click \"Save and run now\".";
@@ -58,6 +62,125 @@ public partial class MainWindow : Window
         }
         await StartRunAsync(closeWhenDone: true);
     }
+
+    // ---------- Moving a v1 setup ----------
+
+    void OfferV1Migration()
+    {
+        bool needed;
+        try { needed = V1Migration.IsNeeded; }
+        catch (Exception ex)
+        {
+            Log.FileOnly($"Couldn't check for v1 settings: {ex}");
+            return;
+        }
+        if (!needed)
+            return;
+
+        var answer = MessageBox.Show(this,
+            "Settings from the previous version of NT8 Automater were found on this computer.\n\n" +
+            "That version kept your password in plain text. Move your settings into secure storage " +
+            "and remove the old copies? (Recommended)",
+            "NT8 Automater: move old settings", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes)
+        {
+            Log.Info("Your old settings were left as they are. You'll be asked again next time you open NT8 Automater.");
+            return;
+        }
+
+        MigrationReport report;
+        try
+        {
+            report = V1Migration.Migrate();
+        }
+        catch (Exception ex)
+        {
+            Log.FileOnly($"v1 migration failed: {ex}");
+            MessageBox.Show(this,
+                $"Your old settings couldn't be moved:\n\n{ex.Message}\n\nYou can enter them here and click Save instead.",
+                "NT8 Automater", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        OfferStartupReplacement(report);
+        LoadForm();
+
+        foreach (var line in report.Done)
+            Log.Info("✓ " + line);
+        foreach (var line in report.ToDo)
+            Log.Warn(line);
+
+        var summary = "Your settings were moved.";
+        if (report.ToDo.Count > 0)
+            summary += "\n\nA few things still need your attention:\n\n" + string.Join("\n\n", report.ToDo.Select(t => "• " + t)) +
+                       "\n\nThis list is also shown in the main window.";
+        MessageBox.Show(this, summary, "NT8 Automater",
+            MessageBoxButton.OK, report.ToDo.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+    }
+
+    /// <summary>
+    /// A v1 auto-start (shortcut, script or task) now just opens this window, so offer to switch to the
+    /// built-in "Run automatically when I sign in" setting and remove what we safely can.
+    /// </summary>
+    void OfferStartupReplacement(MigrationReport report)
+    {
+        List<LegacyStartupItem> items;
+        try { items = LegacyStartup.Find(); }
+        catch (Exception ex)
+        {
+            Log.FileOnly($"Couldn't look for old startup entries: {ex}");
+            return;
+        }
+        if (items.Count == 0)
+            return;
+
+        var list = string.Join("\n", items.Select(i => "• " + Capitalize(i.Description)));
+        var answer = MessageBox.Show(this,
+            $"The previous version was set up to start automatically:\n\n{list}\n\n" +
+            "This version starts differently, so that would now just open this window. " +
+            "Switch to the new \"Run automatically when I sign in to Windows\" setting instead? (Recommended)",
+            "NT8 Automater: automatic start", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+        if (answer != MessageBoxResult.Yes)
+        {
+            foreach (var item in items)
+                report.ToDo.Add(
+                    $"{Capitalize(item.Description)} will now open this window instead of logging in. " +
+                    "Tick \"Run automatically when I sign in to Windows\" and remove it, or change it to use --headless.");
+            return;
+        }
+
+        try
+        {
+            WindowsStartup.SetEnabled(true);
+            report.Done.Add("Turned on \"Run automatically when I sign in to Windows\".");
+        }
+        catch (Exception ex)
+        {
+            Log.FileOnly($"Couldn't enable startup: {ex}");
+            report.ToDo.Add("\"Run automatically when I sign in to Windows\" couldn't be turned on. Tick it and click Save.");
+        }
+
+        foreach (var item in items)
+        {
+            if (item.Remove is { } remove)
+            {
+                try
+                {
+                    remove();
+                    report.Done.Add($"Removed {item.Description}.");
+                    continue;
+                }
+                catch (Exception ex)
+                {
+                    Log.FileOnly($"Couldn't remove {item.Description}: {ex}");
+                }
+            }
+            report.ToDo.Add(item.ManualAdvice + " Until then, NT8 Automater may start twice when you sign in.");
+        }
+    }
+
+    static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
     // ---------- Settings form ----------
 
@@ -122,7 +245,11 @@ public partial class MainWindow : Window
 
         try
         {
-            new AppSettings { NinjaTraderPath = path, Mode = mode, ConnectionDelaySeconds = delay }.Save();
+            var settings = AppSettings.Load(); // keep fields the form doesn't show, such as V1MigrationDone
+            settings.NinjaTraderPath = path;
+            settings.Mode = mode;
+            settings.ConnectionDelaySeconds = delay;
+            settings.Save();
             CredentialStore.Write(new NinjaTraderCredentials(user, pass));
             WindowsStartup.SetEnabled(StartupBox.IsChecked == true);
         }

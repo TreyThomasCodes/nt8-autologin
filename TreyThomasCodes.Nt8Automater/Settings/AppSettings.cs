@@ -44,6 +44,9 @@ public sealed class AppSettings
     public TradingMode Mode { get; set; } = TradingMode.NotAsked;
     public int ConnectionDelaySeconds { get; set; } = DefaultConnectionDelaySeconds;
 
+    /// <summary>Set once the user has accepted moving a v1 (environment variable) setup; stops the offer reappearing.</summary>
+    public bool V1MigrationDone { get; set; }
+
     /// <summary>Loads saved settings, or defaults if there are none or the file is unreadable.</summary>
     public static AppSettings Load()
     {

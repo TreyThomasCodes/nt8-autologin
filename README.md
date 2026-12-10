@@ -57,4 +57,10 @@ From `cmd`, use `start /wait NT8Automater.exe --headless` so the prompt waits fo
 
 ### Upgrading from v1
 
-v1 was configured only with the environment variables above. The first time you open v2, the window is filled in from them; click **Save** to keep those settings. After that you can remove the variables, especially `NT8A_PASS`, which stores your password in plain text.
+v1 was configured only with the environment variables above. The first time you open v2, it offers to move them:
+
+* Your username and password go into Windows Credential Manager, and the other settings into v2's own settings.
+* The old variables are removed from your Windows account. Variables set for all users, or set by a script or scheduled task, can't be removed automatically. You'll be told which ones are left and where they are, because `NT8A_PASS` keeps your password in plain text.
+* If v1 was started automatically (a shortcut or script in your Startup folder, or a scheduled task), v2 offers to switch to its own **Run automatically when I sign in to Windows** setting. Startup-folder shortcuts are removed for you. Scripts and scheduled tasks are left for you to remove, or change a task to use `--headless` to keep using it.
+
+If you say no, you'll be asked again next time.
