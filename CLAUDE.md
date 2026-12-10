@@ -25,6 +25,10 @@ All configuration via environment variables (or path as first CLI arg):
 - `NT8A_LIVE` - (optional) `TRUE` for live trading, `FALSE` for sim. Omit for multi-provider mode where no mode selector appears.
 - `NT8A_CONN_DELAY` - (optional) seconds to wait for connections after login before enabling strategies. Defaults to `10`.
 
+## Error Handling & Logging
+
+Errors meant for end users (many are non-technical) are thrown as `FriendlyException(message, hint)`: plain-English message plus a "What to try" hint. Anything else is caught at the top level and shown as a generic message, with the stack trace written only to the log file. All output goes through `Log` (console + `%LOCALAPPDATA%\NT8Automater\logs\`); use `Log.FileOnly` for diagnostic detail. Never log the password. Settings are validated before NinjaTrader is launched. The console pauses at the end only when the process owns its console window (double-click); `--no-pause` disables this.
+
 ## Key Dependency
 
 **FlaUI.UIA3 v5.0.0** - UI Automation library. Elements are located by AutomationId (e.g., `tbUserName`, `passwordBox`, `btnLogin`, `btnLiveTrading`, `btnSimulation`). Uses `Retry.WhileNull()` for waiting on post-login dialogs.
