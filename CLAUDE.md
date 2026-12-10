@@ -4,34 +4,42 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A Windows console app that automates NinjaTrader 8 login and strategy enabling using UI Automation (FlaUI). Single-file C# app with top-level statements. Launches NinjaTrader (aborts if already running), fills in credentials, clicks login, selects live or simulation mode, then finds the Control Center and enables all strategies.
+A Windows desktop app (WPF) that automates NinjaTrader 8 login and strategy enabling using UI Automation (FlaUI). Launches NinjaTrader (aborts if already running), fills in credentials, clicks login, selects live or simulation mode, then finds the Control Center and enables all strategies. Many users are non-technical: all user-facing text should be plain English.
+
+Layout (`TreyThomasCodes.Nt8Automater/`, builds `NT8Automater.exe`):
+
+- `Program.cs` - entry point. No args or `--autorun` → window (`--autorun` is what the Windows startup entry uses: runs immediately, closes 15s after success). `--headless` → no window, for Task Scheduler/scripts; attaches to the parent console.
+- `MainWindow.xaml(.cs)` - settings form, Run/Stop, live progress list. Minimizes itself during a run so automation clicks can't land on it.
+- `Automation/NinjaTraderAutomator.cs` - the UI automation. Honors a `CancellationToken` between steps (Stop button / Ctrl+C).
+- `Automation/AutomationRunner.cs` - wraps a run: new log file, maps exceptions to messages and exit codes (`ExitCodes`: 0 success, 1 failed, 2 stopped). Shared by the window and headless mode.
+- `Settings/` - `AppSettings` (JSON in `%APPDATA%\NT8Automater\settings.json`), `CredentialStore` (username/password in Windows Credential Manager, target `NT8Automater/NinjaTrader`, via P/Invoke), `WindowsStartup` (HKCU Run key), `EnvironmentSettings` (v1 `NT8A_*` env vars).
 
 ## Build & Run
 
 ```bash
 dotnet build TreyThomasCodes.Nt8Automater.sln
-dotnet run --project TreyThomasCodes.Nt8Automater
+dotnet run --project TreyThomasCodes.Nt8Automater               # window
+dotnet run --project TreyThomasCodes.Nt8Automater -- --headless # no window
 ```
 
-Targets `net8.0-windows`. Requires Windows for both building and running (FlaUI uses Windows UI Automation).
+Targets `net8.0-windows` with WPF. Requires Windows for both building and running (FlaUI uses Windows UI Automation). Do not enable `InvariantGlobalization`: WPF crashes at startup with it.
 
 ## Configuration
 
-All configuration via environment variables (or path as first CLI arg):
+Normally set in the window. In `--headless` mode these environment variables override saved settings (in the window they only pre-fill the form on first run, to migrate v1 setups); a path as the first non-flag arg overrides everything:
 
-- `NT8A_USER` - NT username
-- `NT8A_PASS` - NT password
-- `NT8A_PATH` - (optional) path to NinjaTrader.exe. Defaults to `C:\Program Files\NinjaTrader 8\bin\NinjaTrader.exe`.
-- `NT8A_LIVE` - (optional) `TRUE` for live trading, `FALSE` for sim. Omit for multi-provider mode where no mode selector appears.
-- `NT8A_CONN_DELAY` - (optional) seconds to wait for connections after login before enabling strategies. Defaults to `10`.
+- `NT8A_USER` / `NT8A_PASS` - NT username/password (if either is set, both come from env instead of Credential Manager)
+- `NT8A_PATH` - path to NinjaTrader.exe. Defaults to `C:\Program Files\NinjaTrader 8\bin\NinjaTrader.exe`.
+- `NT8A_LIVE` - `TRUE`/`yes`/`1`/`live` or `FALSE`/`no`/`0`/`sim`. Omit for multi-provider mode where no mode selector appears.
+- `NT8A_CONN_DELAY` - seconds to wait for connections after login before enabling strategies (0-3600). Defaults to `10`.
 
 ## Error Handling & Logging
 
-Errors meant for end users (many are non-technical) are thrown as `FriendlyException(message, hint)`: plain-English message plus a "What to try" hint. Anything else is caught at the top level and shown as a generic message, with the stack trace written only to the log file. All output goes through `Log` (console + `%LOCALAPPDATA%\NT8Automater\logs\`); use `Log.FileOnly` for diagnostic detail. Never log the password. Settings are validated before NinjaTrader is launched. The console pauses at the end only when the process owns its console window (double-click); `--no-pause` disables this.
+Errors meant for end users are thrown as `FriendlyException(message, hint)`: plain-English message plus a "What to try" hint. Anything else is reported as a generic message, with the stack trace written only to the log file. All output goes through `Log`, which writes one file per run to `%LOCALAPPDATA%\NT8Automater\logs\` and raises `Log.Message` (shown in the window or headless console); use `Log.FileOnly` for diagnostic detail. Never log the password. Unhandled exceptions in the window show a message box rather than crashing silently.
 
 ## Key Dependency
 
-**FlaUI.UIA3 v5.0.0** - UI Automation library. Elements are located by AutomationId (e.g., `tbUserName`, `passwordBox`, `btnLogin`, `btnLiveTrading`, `btnSimulation`). Uses `Retry.WhileNull()` for waiting on post-login dialogs.
+**FlaUI.UIA3 v5.0.0** - UI Automation library. Elements are located by AutomationId (e.g., `tbUserName`, `passwordBox`, `btnLogin`, `btnLiveTrading`, `btnSimulation`). Waiting uses the cancellable `WaitFor` helper in `NinjaTraderAutomator` rather than `Retry.WhileNull()`.
 
 ## License
 

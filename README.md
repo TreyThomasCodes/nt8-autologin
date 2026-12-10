@@ -10,34 +10,51 @@ Automatically launches NinjaTrader 8, logs in, and enables all strategies in the
 
 > **Use at your own risk.** This software is provided as-is with no warranties. You are a chode if you run software like this from the internet without auditing it and understanding it. It interacts with your trading software, and you are solely responsible for any consequences of its use.
 
+## Getting Started
+
+1. Download `NT8Automater.exe` from the [latest release](../../releases/latest).
+2. Double-click it.
+3. Fill in:
+   * **NinjaTrader username** and **Password**: the ones you use to log in to NinjaTrader. The password is saved securely in Windows Credential Manager, only for your Windows account.
+   * **Trading mode**: what to pick when NinjaTrader asks "Live Trading or Simulation?" after login. If you never see that question, choose "NinjaTrader doesn't ask me".
+   * **NinjaTrader location**: usually already correct. Use **Browse...** if NinjaTrader is installed somewhere else.
+   * **Wait after login**: how long to let connections and charts load before turning strategies on. Increase this if strategies fail to enable.
+   * **Run automatically when I sign in to Windows**: tick this to have everything happen by itself each time you sign in.
+4. Click **Save and run now**.
+
+While it works, the window minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run.
+
+Close NinjaTrader before running. The tool needs to start NinjaTrader itself, and stops if NinjaTrader is already open.
+
 ## What It Does
 
-1. Launches NinjaTrader 8 (aborts if already running)
-2. Fills in credentials and clicks Login
+1. Launches NinjaTrader 8 (stops if it's already running)
+2. Fills in your username and password and clicks Login
 3. Selects Live or Simulation mode (if configured)
 4. Waits for the Control Center to appear
 5. Waits for connections to initialize
-6. Navigates to the Strategies tab and enables all strategies
-
-## Environment Vars
-
-* `NT8A_USER` - NT username
-* `NT8A_PASS` - NT password
-* `NT8A_PATH` - (optional) path to NinjaTrader.exe. Defaults to `C:\Program Files\NinjaTrader 8\bin\NinjaTrader.exe`.
-* `NT8A_LIVE` - (optional) `TRUE` for live trading, `FALSE` for sim. Omit for multi-provider mode (no mode selector).
-* `NT8A_CONN_DELAY` - (optional) seconds to wait for connections after login before enabling strategies. Defaults to `10`.
-
-`NT8A_LIVE` also accepts `yes`/`no`, `1`/`0`, and `live`/`sim`.
-
-## Command-Line Options
-
-* First argument (optional) - path to NinjaTrader.exe. Overrides `NT8A_PATH`.
-* `--no-pause` - never keep the window open at the end. Use this when running from Task Scheduler or a script.
-
-When started by double-clicking, the window stays open after an error until a key is pressed, and closes 15 seconds after success.
+6. Opens the Strategies tab and enables all strategies
 
 ## Troubleshooting
 
-Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20 are kept). If something goes wrong, the error message says what to try and where the log file is. Send that file along when asking for help. Passwords are never written to the log.
+Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20 are kept). Click **Open log folder** to find it. If something goes wrong, the window says what to try. Send the newest log file along when asking for help. Passwords are never written to the log.
 
-The program exits with code `0` on success and `1` on any failure, including a strategy that could not be enabled.
+* **It doesn't work when the computer is locked or I'm connected by Remote Desktop.** Windows doesn't allow controlling other apps while the screen is locked or a Remote Desktop window is minimized or disconnected. Stay signed in with the screen unlocked while it runs.
+* **Strategies fail to enable.** Increase **Wait after login** so NinjaTrader has more time to connect.
+
+## Advanced: Scripts and Task Scheduler
+
+Run `NT8Automater.exe --headless` to run without a window, for example from Task Scheduler. It uses the settings saved in the window, and these environment variables override them:
+
+* `NT8A_USER` and `NT8A_PASS`: NinjaTrader username and password. If either is set, both are taken from the environment instead of Credential Manager.
+* `NT8A_PATH`: path to NinjaTrader.exe.
+* `NT8A_LIVE`: `TRUE`/`yes`/`1`/`live` for live trading, `FALSE`/`no`/`0`/`sim` for simulation.
+* `NT8A_CONN_DELAY`: seconds to wait after login (0 to 3600).
+
+A path given as the first argument overrides everything else. Output is written to the log file and to the console it was started from. Exit codes: `0` success, `1` failure (including any strategy that could not be enabled), `2` stopped with Ctrl+C.
+
+From `cmd`, use `start /wait NT8Automater.exe --headless` so the prompt waits for it to finish.
+
+### Upgrading from v1
+
+v1 was configured only with the environment variables above. The first time you open v2, the window is filled in from them; click **Save** to keep those settings. After that you can remove the variables, especially `NT8A_PASS`, which stores your password in plain text.

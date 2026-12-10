@@ -1,0 +1,74 @@
+/*
+ * SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ */
+
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace TreyThomasCodes.Nt8Automater.Settings;
+
+public enum TradingMode
+{
+    /// <summary>NinjaTrader doesn't show a Live/Simulation choice (e.g. multi-provider setups).</summary>
+    NotAsked,
+    Live,
+    Simulation,
+}
+
+/// <summary>
+/// Non-secret settings, saved as JSON in %APPDATA%\NT8Automater\settings.json.
+/// The username and password live in Windows Credential Manager (see <see cref="CredentialStore"/>).
+/// </summary>
+public sealed class AppSettings
+{
+    public const int DefaultConnectionDelaySeconds = 10;
+    public const int MaxConnectionDelaySeconds = 3600;
+
+    static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public static string FilePath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NT8Automater", "settings.json");
+
+    public static string DefaultNinjaTraderPath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"NinjaTrader 8\bin\NinjaTrader.exe");
+
+    public static bool Exists => File.Exists(FilePath);
+
+    public string NinjaTraderPath { get; set; } = DefaultNinjaTraderPath;
+    public TradingMode Mode { get; set; } = TradingMode.NotAsked;
+    public int ConnectionDelaySeconds { get; set; } = DefaultConnectionDelaySeconds;
+
+    /// <summary>Loads saved settings, or defaults if there are none or the file is unreadable.</summary>
+    public static AppSettings Load()
+    {
+        if (!Exists)
+            return new AppSettings();
+        try
+        {
+            var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), JsonOptions) ?? new AppSettings();
+            if (string.IsNullOrWhiteSpace(loaded.NinjaTraderPath))
+                loaded.NinjaTraderPath = DefaultNinjaTraderPath;
+            if (loaded.ConnectionDelaySeconds is < 0 or > MaxConnectionDelaySeconds)
+                loaded.ConnectionDelaySeconds = DefaultConnectionDelaySeconds;
+            return loaded;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Your saved settings couldn't be read, so the defaults are being used. Please check them and save again.");
+            Log.FileOnly(ex.ToString());
+            return new AppSettings();
+        }
+    }
+
+    public void Save()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+    }
+}

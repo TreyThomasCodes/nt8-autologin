@@ -1,15 +1,24 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>NT8Automater</AssemblyName>
+    <RootNamespace>TreyThomasCodes.Nt8Automater</RootNamespace>
+    <Product>NT8 Automater</Product>
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WPF leaves System.IO out of implicit usings (Path clashes with System.Windows.Shapes.Path). -->
+    <Using Include="System.IO" />
   </ItemGroup>
 
 </Project>
