@@ -157,22 +157,21 @@ public static class NinjaTraderAutomator
                 "Couldn't find the Strategies tab in the NinjaTrader Control Center.",
                 "Make sure the Control Center has a Strategies tab, then try again.");
 
-        tabElement.Click();
+        SelectTab(tabElement);
         Sleep(TimeSpan.FromSeconds(2), ct); // Brief pause for tab content to render
 
-        // Assumes the Strategies tab grid is the first DataGrid/Table descendant in the Control Center.
-        // If this finds the wrong grid, scope the search using a more specific AutomationId discovered via FlaUI Inspect.
+        // The grid lives inside the Strategies TabItem (AutomationId "StrategiesGridTabItem"), and NinjaTrader
+        // only builds the selected tab's content, so search inside the tab rather than the whole Control Center.
         var strategiesGrid = WaitFor(
-            () => ccWindow.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid))
-                ?? ccWindow.FindFirstDescendant(cf => cf.ByControlType(ControlType.Table)),
+            () => tabElement.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid))
+                ?? tabElement.FindFirstDescendant(cf => cf.ByControlType(ControlType.Table)),
             TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(2), ct)
             ?? throw new AutomationException(
                 "Couldn't find the list of strategies on the Strategies tab.",
                 "Make sure the NinjaTrader Control Center window is visible and not covered by other windows, then try again.");
 
+        // Each strategy is a DataItem row; its cells are Custom elements with AutomationIds like "RecordRow0_Strategy".
         var rows = strategiesGrid.FindAllDescendants(cf => cf.ByControlType(ControlType.DataItem));
-        if (rows.Length == 0)
-            rows = strategiesGrid.FindAllDescendants(cf => cf.ByControlType(ControlType.Custom));
 
         if (rows.Length == 0)
         {
@@ -186,7 +185,9 @@ public static class NinjaTraderAutomator
         foreach (var row in rows)
         {
             ct.ThrowIfCancellationRequested();
-            var strategyName = string.IsNullOrWhiteSpace(row.Name) ? "(unnamed strategy)" : row.Name;
+            HandleNinjaTraderMessages(ccWindow, desktop);
+
+            var strategyName = DescribeStrategy(row);
             var checkbox = row.FindFirstDescendant(cf => cf.ByControlType(ControlType.CheckBox));
             if (checkbox is null)
             {
@@ -195,19 +196,14 @@ public static class NinjaTraderAutomator
             }
 
             var cb = checkbox.AsCheckBox();
-            if (cb.IsChecked == true)
+            if (IsStrategyEnabled(row, cb))
             {
                 alreadyEnabled++;
                 Log.Info($"  {strategyName}: already enabled.");
                 continue;
             }
 
-            cb.Click();
-            var deadline = DateTime.UtcNow.AddSeconds(2);
-            while (cb.IsChecked != true && DateTime.UtcNow < deadline)
-                Thread.Sleep(100);
-
-            if (cb.IsChecked == true)
+            if (EnableStrategy(row, cb, strategyName, ccWindow, desktop))
             {
                 enabled++;
                 Log.Info($"  {strategyName}: enabled.");
@@ -233,6 +229,152 @@ public static class NinjaTraderAutomator
             (_, 0) => $"Logged in and turned on {Plural(enabled, "strategy", "strategies")}.",
             _ => $"Logged in and turned on {Plural(enabled, "strategy", "strategies")} ({alreadyEnabled} already on).",
         };
+    }
+
+    // Prefer UI Automation patterns over mouse clicks where they work: patterns talk to the control
+    // directly, so they work while the screen isn't being drawn (minimized Remote Desktop window, locked
+    // or disconnected session) and don't depend on the mouse pointer.
+    //
+    // Exception: the strategy "Enabled" checkbox. Its TogglePattern only flips the checkbox; it does NOT
+    // run NinjaTrader's EnableDisableSingleStrategyCommand, so the strategy stays disabled while the box
+    // looks checked (verified against NinjaTrader 8). Only a real click enables the strategy.
+
+    static void SelectTab(AutomationElement tab)
+    {
+        try
+        {
+            if (tab.Patterns.SelectionItem.TryGetPattern(out var selection))
+            {
+                selection.Select();
+                if (WaitUntil(() => selection.IsSelected.Value, TimeSpan.FromSeconds(2)))
+                {
+                    Log.FileOnly("Strategies tab: selected via SelectionItemPattern.");
+                    return;
+                }
+            }
+            else if (tab.Patterns.Invoke.TryGetPattern(out var invoke))
+            {
+                invoke.Invoke();
+                Log.FileOnly("Strategies tab: selected via InvokePattern.");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.FileOnly($"Strategies tab: pattern selection failed ({ex.Message}).");
+        }
+
+        Log.FileOnly("Strategies tab: falling back to a mouse click.");
+        tab.Click();
+    }
+
+    /// <summary>Clicks the strategy's checkbox and confirms with NinjaTrader's own Enabled value.</summary>
+    static bool EnableStrategy(AutomationElement row, CheckBox cb, string strategyName, AutomationElement controlCenter, AutomationElement desktop)
+    {
+        cb.Click();
+        var enabled = WaitUntil(() => IsStrategyEnabled(row, cb), TimeSpan.FromSeconds(3));
+
+        // NinjaTrader may show a notice after enabling (e.g. about order confirmation). It blocks the
+        // Control Center, so deal with it before moving on.
+        HandleNinjaTraderMessages(controlCenter, desktop);
+
+        if (!enabled)
+            enabled = WaitUntil(() => IsStrategyEnabled(row, cb), TimeSpan.FromSeconds(2));
+        Log.FileOnly($"  {strategyName}: clicked; NinjaTrader reports enabled={enabled}.");
+        return enabled;
+    }
+
+    /// <summary>
+    /// Whether NinjaTrader itself considers the strategy enabled, read from the row's "Enabled" cell (which
+    /// reflects NinjaTrader's data). Falls back to the checkbox state if that cell can't be found.
+    /// </summary>
+    static bool IsStrategyEnabled(AutomationElement row, CheckBox cb) =>
+        Cell(row, "Enabled") is { } value ? value.Equals("True", StringComparison.OrdinalIgnoreCase) : cb.IsChecked == true;
+
+    /// <summary>E.g. "Sample MA crossover (MNQ 12-26, Sim101)".</summary>
+    static string DescribeStrategy(AutomationElement row)
+    {
+        var name = Cell(row, "Strategy");
+        if (string.IsNullOrWhiteSpace(name))
+            return "(unnamed strategy)";
+        var details = new[] { Cell(row, "Instrument"), Cell(row, "Account display name") }
+            .Where(d => !string.IsNullOrWhiteSpace(d) && d != "-");
+        var joined = string.Join(", ", details);
+        return joined.Length > 0 ? $"{name} ({joined})" : name;
+    }
+
+    /// <summary>The text of a row's cell, found by its AutomationId suffix ("RecordRow0_&lt;column&gt;").</summary>
+    static string? Cell(AutomationElement row, string column)
+    {
+        try
+        {
+            return row.FindAllChildren()
+                .FirstOrDefault(c => c.Properties.AutomationId.ValueOrDefault?.EndsWith("_" + column, StringComparison.Ordinal) == true)
+                ?.Name;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Dismisses NinjaTrader notices that only have an OK button, logging what they said. Anything that asks
+    /// a question (more than one choice) is left for the user, and the run stops rather than guessing.
+    /// </summary>
+    static void HandleNinjaTraderMessages(AutomationElement controlCenter, AutomationElement desktop)
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            var box = TryFind(() => controlCenter.FindFirstDescendant(cf => cf.ByAutomationId("NTMessageBox")))
+                      ?? TryFind(() => desktop.FindFirstChild(cf => cf.ByAutomationId("NTMessageBox")));
+            if (box is null)
+                return;
+
+            var title = box.Name;
+            var text = TryFind(() => box.FindFirstDescendant(cf => cf.ByAutomationId("txtScrollBar")))?.Name ?? "";
+            var choices = box.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .Where(b => b.Properties.AutomationId.ValueOrDefault is { } id && id.StartsWith("NTMessageBox", StringComparison.Ordinal))
+                .ToArray();
+
+            if (choices.Length == 1 && choices[0].AutomationId == "NTMessageBoxOKButton")
+            {
+                Log.Info($"  NinjaTrader said ({title}): {text}");
+                choices[0].Patterns.Invoke.Pattern.Invoke();
+                WaitUntil(() => !IsAlive(box), TimeSpan.FromSeconds(2));
+                continue;
+            }
+
+            throw new AutomationException(
+                $"NinjaTrader is asking a question that this tool can't answer for you: \"{title}: {text}\"",
+                "Answer it in NinjaTrader, then check that your strategies are enabled.");
+        }
+    }
+
+    static bool IsAlive(AutomationElement element)
+    {
+        try { _ = element.Properties.ProcessId.Value; return !element.IsOffscreen; }
+        catch { return false; }
+    }
+
+    static bool WaitUntil(Func<bool> condition, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            try
+            {
+                if (condition())
+                    return true;
+            }
+            catch
+            {
+                // element briefly unavailable; keep polling
+            }
+            if (DateTime.UtcNow >= deadline)
+                return false;
+            Thread.Sleep(100);
+        }
     }
 
     static AutomationElement FindRequired(Window window, string automationId, CancellationToken ct) =>

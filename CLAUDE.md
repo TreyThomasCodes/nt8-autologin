@@ -40,7 +40,13 @@ Errors meant for end users are thrown as `AutomationException(message, hint)`: p
 
 ## Key Dependency
 
-**FlaUI.UIA3 v5.0.0** - UI Automation library. Elements are located by AutomationId (e.g., `tbUserName`, `passwordBox`, `btnLogin`, `btnLiveTrading`, `btnSimulation`). Waiting uses the cancellable `WaitFor` helper in `NinjaTraderAutomator` rather than `Retry.WhileNull()`.
+**FlaUI.UIA3 v5.0.0** - UI Automation library. Elements are located by AutomationId (e.g., `tbUserName`, `passwordBox`, `btnLogin`, `btnLiveTrading`, `btnSimulation`). Waiting uses the cancellable `WaitFor` helper in `NinjaTraderAutomator` rather than `Retry.WhileNull()`. Prefer UIA patterns (ValuePattern, InvokePattern, SelectionItemPattern) over `Click()`: they work when the desktop isn't being rendered and don't move the user's mouse.
+
+Verified against NinjaTrader 8 (don't "fix" these without re-testing on a real install):
+- The strategy Enabled checkbox (`EnableDisableSingleStrategyCommand`) must be clicked for real. Its TogglePattern only flips the checkbox and does not run NinjaTrader's command, so the strategy stays disabled while looking checked.
+- Read enabled state from the row's `RecordRowN_Enabled` cell (NinjaTrader's data), not the checkbox. Cell AutomationIds are `RecordRowN_<column header>`.
+- The Strategies grid is inside the TabItem `StrategiesGridTabItem`; only the selected tab's content exists in the tree.
+- Enabling can raise an `NTMessageBox` dialog (e.g. "Order Confirmation") inside the Control Center that blocks further input. OK-only notices are dismissed and logged; anything with more choices stops the run (`HandleNinjaTraderMessages`).
 
 ## License
 
