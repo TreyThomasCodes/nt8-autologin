@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Store text with LF and check it out with LF everywhere, regardless of core.autocrlf.
+# Visual Studio, Rider, VS Code and the .NET SDK all handle LF on Windows.
+* text=auto eol=lf
+
+# Files that Windows tools expect with CRLF.
+*.sln text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never convert.
+*.png binary
+*.jpg binary
+*.ico binary
+*.dll binary
+*.exe binary
