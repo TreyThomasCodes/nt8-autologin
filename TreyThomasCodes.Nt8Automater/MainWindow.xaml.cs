@@ -207,7 +207,7 @@ public partial class MainWindow : Window
         {
             // Carry over a v1 (environment variable) setup so existing users don't start from scratch.
             try { if (EnvironmentSettings.Live is { } live) mode = EnvironmentSettings.ParseTradingMode(live); }
-            catch (FriendlyException) { /* leave default */ }
+            catch (AutomationException) { /* leave default */ }
             path = EnvironmentSettings.Path ?? path;
             if (EnvironmentSettings.ConnDelay is { } d && int.TryParse(d, out var parsed)
                 && parsed is >= 0 and <= AppSettings.MaxConnectionDelaySeconds)

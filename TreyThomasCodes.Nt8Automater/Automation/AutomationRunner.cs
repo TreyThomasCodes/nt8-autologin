@@ -18,7 +18,7 @@ public static class ExitCodes
 /// <summary>Runs the automation with a fresh log file and turns every outcome into user-facing messages and an exit code.</summary>
 public static class AutomationRunner
 {
-    /// <param name="getOptions">Builds the options; any <see cref="FriendlyException"/> it throws is reported like a run failure.</param>
+    /// <param name="getOptions">Builds the options; any <see cref="AutomationException"/> it throws is reported like a run failure.</param>
     public static int Execute(Func<AutomationOptions> getOptions, CancellationToken ct)
     {
         Log.StartNewFile();
@@ -35,7 +35,7 @@ public static class AutomationRunner
             Log.Warn("Stopped before finishing. NinjaTrader was left as it was; check it before trading.");
             exitCode = ExitCodes.Stopped;
         }
-        catch (FriendlyException ex)
+        catch (AutomationException ex)
         {
             Log.Error(ex.Message);
             if (ex.Hint is not null)

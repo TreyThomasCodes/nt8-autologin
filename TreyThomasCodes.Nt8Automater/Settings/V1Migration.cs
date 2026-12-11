@@ -43,7 +43,7 @@ public static class V1Migration
             if (EnvironmentSettings.Live is { } live)
             {
                 try { settings.Mode = EnvironmentSettings.ParseTradingMode(live); }
-                catch (FriendlyException)
+                catch (AutomationException)
                 {
                     report.ToDo.Add($"The old trading mode setting (\"{live}\") wasn't recognized. Check \"Trading mode\" and click Save.");
                 }

@@ -27,18 +27,18 @@ public static class NinjaTraderAutomator
     {
         // --- Validate before touching NinjaTrader ---
         if (string.IsNullOrWhiteSpace(o.UserName) || string.IsNullOrEmpty(o.Password))
-            throw new FriendlyException(
+            throw new AutomationException(
                 "Your NinjaTrader username and password haven't been set up.",
                 "Open NT8 Automater, enter them, and click Save.");
 
         if (!File.Exists(o.NinjaTraderPath))
-            throw new FriendlyException(
+            throw new AutomationException(
                 $"Couldn't find NinjaTrader at: {o.NinjaTraderPath}",
                 "Make sure NinjaTrader 8 is installed. If it's installed somewhere else, choose its location in NT8 Automater's settings.");
 
         var processName = Path.GetFileNameWithoutExtension(o.NinjaTraderPath);
         if (Process.GetProcessesByName(processName).Length > 0)
-            throw new FriendlyException(
+            throw new AutomationException(
                 "NinjaTrader is already running, so nothing was done.",
                 "This tool needs to start NinjaTrader itself so it can log in. Close NinjaTrader completely and run this again.");
 
@@ -54,7 +54,7 @@ public static class NinjaTraderAutomator
         }
         catch (Exception ex)
         {
-            throw new FriendlyException(
+            throw new AutomationException(
                 "NinjaTrader couldn't be started.",
                 "Try opening NinjaTrader yourself to see if it shows an error.",
                 ex);
@@ -63,7 +63,7 @@ public static class NinjaTraderAutomator
 
         Log.Info("Waiting for the login screen...");
         var window = app.GetMainWindow(automation, TimeSpan.FromSeconds(60))
-            ?? throw new FriendlyException(
+            ?? throw new AutomationException(
                 "NinjaTrader started, but its login screen never appeared.",
                 "Check whether NinjaTrader is showing an update or error message instead of the login screen.");
         ct.ThrowIfCancellationRequested();
@@ -86,7 +86,7 @@ public static class NinjaTraderAutomator
             var targetBtn = WaitFor(
                 () => window.FindFirstDescendant(cf => cf.ByAutomationId(targetId)),
                 TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(500), ct)
-                ?? throw new FriendlyException(
+                ?? throw new AutomationException(
                     "NinjaTrader never asked whether to use Live Trading or Simulation.",
                     "Check that your username and password are correct (try logging in to NinjaTrader yourself once). " +
                     "If NinjaTrader doesn't normally show that choice for you, set Trading mode to \"NinjaTrader doesn't ask me\".");
@@ -102,7 +102,7 @@ public static class NinjaTraderAutomator
         while (DateTime.UtcNow < ccDeadline)
         {
             if (app.HasExited)
-                throw new FriendlyException(
+                throw new AutomationException(
                     "NinjaTrader closed before it finished starting.",
                     "Open NinjaTrader yourself to see if it shows an error.");
 
@@ -112,7 +112,7 @@ public static class NinjaTraderAutomator
 
             if (o.Mode == TradingMode.NotAsked
                 && TryFind(() => window.FindFirstDescendant(cf => cf.ByAutomationId("btnLiveTrading"))) is not null)
-                throw new FriendlyException(
+                throw new AutomationException(
                     "NinjaTrader is asking whether to use Live Trading or Simulation, but this tool wasn't told which to pick.",
                     "Set Trading mode to Live or Simulation in NT8 Automater's settings, then run again.");
 
@@ -120,7 +120,7 @@ public static class NinjaTraderAutomator
         }
 
         var ccWindow = controlCenter?.AsWindow()
-            ?? throw new FriendlyException(
+            ?? throw new AutomationException(
                 "NinjaTrader didn't finish loading within 2 minutes.",
                 "Check that your username and password are correct (try logging in to NinjaTrader yourself once), " +
                 "and that NinjaTrader isn't showing an error or update message.");
@@ -152,7 +152,7 @@ public static class NinjaTraderAutomator
             () => ccWindow.FindFirstDescendant(cf => cf.ByName("Strategies"))
                 ?? ccWindow.FindFirstDescendant(cf => cf.ByAutomationId("Strategies")),
             TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2), ct)
-            ?? throw new FriendlyException(
+            ?? throw new AutomationException(
                 "Couldn't find the Strategies tab in the NinjaTrader Control Center.",
                 "Make sure the Control Center has a Strategies tab, then try again.");
 
@@ -165,7 +165,7 @@ public static class NinjaTraderAutomator
             () => ccWindow.FindFirstDescendant(cf => cf.ByControlType(ControlType.DataGrid))
                 ?? ccWindow.FindFirstDescendant(cf => cf.ByControlType(ControlType.Table)),
             TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(2), ct)
-            ?? throw new FriendlyException(
+            ?? throw new AutomationException(
                 "Couldn't find the list of strategies on the Strategies tab.",
                 "Make sure the NinjaTrader Control Center window is visible and not covered by other windows, then try again.");
 
@@ -220,7 +220,7 @@ public static class NinjaTraderAutomator
 
         Log.Info($"Done. {enabled} enabled, {alreadyEnabled} already on, {failed} failed.");
         if (failed > 0)
-            throw new FriendlyException(
+            throw new AutomationException(
                 $"{Plural(failed, "strategy", "strategies")} could not be enabled.",
                 "Check those strategies in NinjaTrader's Strategies tab and enable them by hand. NinjaTrader may show the reason in its Log tab.");
     }
@@ -228,7 +228,7 @@ public static class NinjaTraderAutomator
     static AutomationElement FindRequired(Window window, string automationId, CancellationToken ct) =>
         WaitFor(() => window.FindFirstDescendant(cf => cf.ByAutomationId(automationId)),
             TimeSpan.FromSeconds(15), TimeSpan.FromMilliseconds(500), ct)
-        ?? throw new FriendlyException(
+        ?? throw new AutomationException(
             "The NinjaTrader login screen didn't look the way this tool expected.",
             $"A NinjaTrader update may have changed it (missing element: {automationId}). Check for a newer version of this tool.");
 

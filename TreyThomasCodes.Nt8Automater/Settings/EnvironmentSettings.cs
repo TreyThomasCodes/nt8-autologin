@@ -37,7 +37,7 @@ public static class EnvironmentSettings
             try { creds = CredentialStore.Read(); }
             catch (Exception ex)
             {
-                throw new FriendlyException(
+                throw new AutomationException(
                     "Your saved NinjaTrader login couldn't be read from Windows Credential Manager.",
                     "Open NT8 Automater, re-enter your username and password, and click Save.", ex);
             }
@@ -58,7 +58,7 @@ public static class EnvironmentSettings
         {
             "true" or "yes" or "y" or "1" or "live" => TradingMode.Live,
             "false" or "no" or "n" or "0" or "sim" or "simulation" => TradingMode.Simulation,
-            _ => throw new FriendlyException(
+            _ => throw new AutomationException(
                 $"The NT8A_LIVE setting is \"{raw}\", which isn't recognized.",
                 "Use TRUE for live trading or FALSE for simulation. Remove it entirely if NinjaTrader doesn't ask you to choose."),
         };

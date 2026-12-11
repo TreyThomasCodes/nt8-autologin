@@ -35,7 +35,7 @@ Normally set in the window. In `--headless` mode these environment variables ove
 
 ## Error Handling & Logging
 
-Errors meant for end users are thrown as `FriendlyException(message, hint)`: plain-English message plus a "What to try" hint. Anything else is reported as a generic message, with the stack trace written only to the log file. All output goes through `Log`, which writes one file per run to `%LOCALAPPDATA%\NT8Automater\logs\` and raises `Log.Message` (shown in the window or headless console); use `Log.FileOnly` for diagnostic detail. Never log the password. Unhandled exceptions in the window show a message box rather than crashing silently.
+Errors meant for end users are thrown as `AutomationException(message, hint)`: plain-English message plus a "What to try" hint. Anything else is reported as a generic message, with the stack trace written only to the log file. All output goes through `Log`, which writes one file per run to `%LOCALAPPDATA%\NT8Automater\logs\` and raises `Log.Message` (shown in the window or headless console); use `Log.FileOnly` for diagnostic detail. Never log the password. Unhandled exceptions in the window show a message box rather than crashing silently.
 
 ## Key Dependency
 
