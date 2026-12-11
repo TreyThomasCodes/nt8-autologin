@@ -15,25 +15,31 @@ public static class ExitCodes
     public const int Stopped = 2;
 }
 
+/// <param name="ExitCode">One of <see cref="ExitCodes"/>.</param>
+/// <param name="Summary">One plain-English line describing the outcome, e.g. for a notification.</param>
+public sealed record RunOutcome(int ExitCode, string Summary);
+
 /// <summary>Runs the automation with a fresh log file and turns every outcome into user-facing messages and an exit code.</summary>
 public static class AutomationRunner
 {
     /// <param name="getOptions">Builds the options; any <see cref="AutomationException"/> it throws is reported like a run failure.</param>
-    public static int Execute(Func<AutomationOptions> getOptions, CancellationToken ct)
+    public static RunOutcome Execute(Func<AutomationOptions> getOptions, CancellationToken ct)
     {
         Log.StartNewFile();
         Log.FileOnly($"NT8Automater {Assembly.GetExecutingAssembly().GetName().Version} on {Environment.OSVersion}");
 
         int exitCode;
+        string summary;
         try
         {
-            NinjaTraderAutomator.Run(getOptions(), ct);
+            summary = NinjaTraderAutomator.Run(getOptions(), ct);
             exitCode = ExitCodes.Success;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             Log.Warn("Stopped before finishing. NinjaTrader was left as it was; check it before trading.");
             exitCode = ExitCodes.Stopped;
+            summary = "Stopped before finishing. Check NinjaTrader before trading.";
         }
         catch (AutomationException ex)
         {
@@ -43,6 +49,7 @@ public static class AutomationRunner
             if (ex.InnerException is not null)
                 Log.FileOnly(ex.InnerException.ToString());
             exitCode = ExitCodes.Failed;
+            summary = ex.Message;
         }
         catch (Exception ex)
         {
@@ -50,11 +57,12 @@ public static class AutomationRunner
             Log.Hint("Check NinjaTrader for any error or pop-up windows, then try again.");
             Log.FileOnly(ex.ToString());
             exitCode = ExitCodes.Failed;
+            summary = "Something unexpected went wrong while controlling NinjaTrader.";
         }
 
         if (exitCode == ExitCodes.Failed && Log.FilePath is not null)
             Log.Info($"Details were saved to: {Log.FilePath}. If you need help, send that file to whoever set up this tool for you.");
         Log.FileOnly($"Exit code {exitCode}");
-        return exitCode;
+        return new RunOutcome(exitCode, summary);
     }
 }

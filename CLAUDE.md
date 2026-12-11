@@ -9,9 +9,10 @@ A Windows desktop app (WPF) that automates NinjaTrader 8 login and strategy enab
 Layout (`TreyThomasCodes.Nt8Automater/`, builds `NT8Automater.exe`):
 
 - `Program.cs` - entry point. No args or `--autorun` → window (`--autorun` is what the Windows startup entry uses: runs immediately, closes 15s after success). `--headless` → no window, for Task Scheduler/scripts; attaches to the parent console.
-- `MainWindow.xaml(.cs)` - settings form, Run/Stop, live progress list. Minimizes itself during a run so automation clicks can't land on it.
+- `MainWindow.xaml(.cs)` - settings form, Run/Stop, live progress list. Minimizes itself during a run so automation clicks can't land on it; stays minimized on success and only restores on failure/stop.
+- `DesktopNotifier.cs` - end-of-run Windows notifications via a WinForms `NotifyIcon` (the only WinForms use; `System.Windows.Forms`/`System.Drawing` are removed from implicit usings to avoid clashing with WPF types). Window mode only; headless relies on exit codes.
 - `Automation/NinjaTraderAutomator.cs` - the UI automation. Honors a `CancellationToken` between steps (Stop button / Ctrl+C).
-- `Automation/AutomationRunner.cs` - wraps a run: new log file, maps exceptions to messages and exit codes (`ExitCodes`: 0 success, 1 failed, 2 stopped). Shared by the window and headless mode.
+- `Automation/AutomationRunner.cs` - wraps a run: new log file, maps exceptions to messages and returns a `RunOutcome` (exit code from `ExitCodes`: 0 success, 1 failed, 2 stopped; plus a one-line summary). Shared by the window and headless mode.
 - `Settings/` - `AppSettings` (JSON in `%APPDATA%\NT8Automater\settings.json`), `CredentialStore` (username/password in Windows Credential Manager, target `NT8Automater/NinjaTrader`, via P/Invoke), `WindowsStartup` (HKCU Run key), `EnvironmentSettings` (v1 `NT8A_*` env vars), `V1Migration` (one-time move of env vars into Credential Manager/settings.json, removes user-scope vars; offered only in interactive launches, recorded via `AppSettings.V1MigrationDone`), `LegacyStartup` (finds v1 auto-starts: Startup-folder shortcuts/scripts and scheduled tasks; only user Startup-folder shortcuts are deleted automatically).
 
 ## Build & Run

@@ -29,6 +29,7 @@ public partial class MainWindow : Window
 
     readonly ObservableCollection<LogLine> _lines = [];
     readonly bool _autorun;
+    readonly DesktopNotifier _notifier = new();
     CancellationTokenSource? _cts;
     DispatcherTimer? _closeTimer;
     int _closeIn;
@@ -40,7 +41,12 @@ public partial class MainWindow : Window
         LogList.ItemsSource = _lines;
 
         Log.Message += OnLogMessage;
-        Closed += (_, _) => Log.Message -= OnLogMessage;
+        Closed += (_, _) =>
+        {
+            Log.Message -= OnLogMessage;
+            _notifier.Dispose();
+        };
+        _notifier.Activated += BringToFront;
 
         LoadForm();
         WindowsStartup.RefreshPathIfEnabled();
@@ -289,23 +295,43 @@ public partial class MainWindow : Window
 
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
-        var exitCode = await Task.Run(() => AutomationRunner.Execute(() => options, token));
+        var outcome = await Task.Run(() => AutomationRunner.Execute(() => options, token));
         _cts.Dispose();
         _cts = null;
 
         SetRunning(false);
-        WindowState = WindowState.Normal;
-        Activate();
-
-        StatusText.Text = exitCode switch
+        StatusText.Text = outcome.ExitCode switch
         {
             ExitCodes.Success => "Finished successfully.",
             ExitCodes.Stopped => "Stopped.",
             _ => "Something went wrong. See the messages above.",
         };
 
-        if (exitCode == ExitCodes.Success && closeWhenDone)
-            StartCloseCountdown();
+        if (outcome.ExitCode == ExitCodes.Success)
+        {
+            // Stay minimized so NinjaTrader stays in front; the notification says how it went.
+            _notifier.Show("NinjaTrader is ready", outcome.Summary, isError: false);
+            if (closeWhenDone)
+                StartCloseCountdown();
+        }
+        else
+        {
+            _notifier.Show(
+                outcome.ExitCode == ExitCodes.Stopped ? "NT8 Automater stopped" : "NT8 Automater needs attention",
+                outcome.Summary + " Click for details.",
+                isError: outcome.ExitCode == ExitCodes.Failed);
+            BringToFront();
+        }
+    }
+
+    /// <summary>Restores the window; if it was about to close by itself, the user clearly wants it kept open.</summary>
+    void BringToFront()
+    {
+        if (_closeTimer is not null)
+            KeepOpenButton_Click(this, new RoutedEventArgs());
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Activate();
     }
 
     void SetRunning(bool running)

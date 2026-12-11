@@ -80,7 +80,7 @@ static class Program
         };
 
         var commandLinePath = args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal));
-        var exitCode = AutomationRunner.Execute(() => EnvironmentSettings.ResolveHeadless(commandLinePath), cts.Token);
+        var exitCode = AutomationRunner.Execute(() => EnvironmentSettings.ResolveHeadless(commandLinePath), cts.Token).ExitCode;
         Console.Out.Flush();
         return exitCode;
     }

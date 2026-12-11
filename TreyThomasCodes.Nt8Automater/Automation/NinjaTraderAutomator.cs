@@ -23,7 +23,8 @@ public sealed record AutomationOptions(
 /// <summary>Launches NinjaTrader, logs in, and enables all strategies in the Control Center.</summary>
 public static class NinjaTraderAutomator
 {
-    public static void Run(AutomationOptions o, CancellationToken ct)
+    /// <returns>A one-line, plain-English summary of what was done.</returns>
+    public static string Run(AutomationOptions o, CancellationToken ct)
     {
         // --- Validate before touching NinjaTrader ---
         if (string.IsNullOrWhiteSpace(o.UserName) || string.IsNullOrEmpty(o.Password))
@@ -176,7 +177,7 @@ public static class NinjaTraderAutomator
         if (rows.Length == 0)
         {
             Log.Warn("No strategies were found on the Strategies tab, so there was nothing to enable.");
-            return;
+            return "Logged in, but no strategies were found to turn on.";
         }
 
         Log.Info($"Found {Plural(rows.Length, "strategy", "strategies")}.");
@@ -223,6 +224,15 @@ public static class NinjaTraderAutomator
             throw new AutomationException(
                 $"{Plural(failed, "strategy", "strategies")} could not be enabled.",
                 "Check those strategies in NinjaTrader's Strategies tab and enable them by hand. NinjaTrader may show the reason in its Log tab.");
+
+        return (enabled, alreadyEnabled) switch
+        {
+            (0, 0) => "Logged in, but no strategies could be turned on.",
+            (0, 1) => "Logged in. Your strategy was already on.",
+            (0, _) => $"Logged in. All {alreadyEnabled} strategies were already on.",
+            (_, 0) => $"Logged in and turned on {Plural(enabled, "strategy", "strategies")}.",
+            _ => $"Logged in and turned on {Plural(enabled, "strategy", "strategies")} ({alreadyEnabled} already on).",
+        };
     }
 
     static AutomationElement FindRequired(Window window, string automationId, CancellationToken ct) =>

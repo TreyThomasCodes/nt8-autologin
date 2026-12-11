@@ -22,7 +22,7 @@ Automatically launches NinjaTrader 8, logs in, and enables all strategies in the
    * **Run automatically when I sign in to Windows**: tick this to have everything happen by itself each time you sign in.
 4. Click **Save and run now**.
 
-While it works, the window minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run.
+While it works, the window minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done. When it finishes, a Windows notification tells you how it went. If something went wrong, the window also comes back so you can see what to try. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run (click the notification to keep it open).
 
 Close NinjaTrader before running. The tool needs to start NinjaTrader itself, and stops if NinjaTrader is already open.
 
