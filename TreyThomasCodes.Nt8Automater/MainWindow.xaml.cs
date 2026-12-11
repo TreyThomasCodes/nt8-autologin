@@ -81,7 +81,7 @@ public partial class MainWindow : Window
             "Settings from the previous version of NT8 Automater were found on this computer.\n\n" +
             "That version kept your password in plain text. Move your settings into secure storage " +
             "and remove the old copies? (Recommended)",
-            "NT8 Automater: move old settings", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "NT8 Automater: migrate settings", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes)
         {
             Log.Info("Your old settings were left as they are. You'll be asked again next time you open NT8 Automater.");

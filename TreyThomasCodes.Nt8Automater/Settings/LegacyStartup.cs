@@ -155,7 +155,7 @@ public static class LegacyStartup
         text.Contains("--autorun", StringComparison.OrdinalIgnoreCase)
         || text.Contains("--headless", StringComparison.OrdinalIgnoreCase);
 
-    static IEnumerable<string> SafeEnumerate(string folder)
+    static string[] SafeEnumerate(string folder)
     {
         try { return Directory.GetFiles(folder); }
         catch { return []; }
