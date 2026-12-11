@@ -72,10 +72,10 @@ SPDX-License-Identifier: MPL-2.0
                     <ComboBox x:Name="ModeBox" Padding="6,4">
                         <ComboBoxItem Tag="Live" Content="Live trading" />
                         <ComboBoxItem Tag="Simulation" Content="Simulation" />
-                        <ComboBoxItem Tag="NotAsked" Content="NinjaTrader doesn't ask me" />
+                        <ComboBoxItem Tag="MultiProvider" Content="Multi-provider mode (no Live/Simulation question)" />
                     </ComboBox>
                     <TextBlock Style="{StaticResource Help}"
-                               Text="What to pick when NinjaTrader asks &quot;Live Trading or Simulation?&quot; after login. If you never see that question, choose &quot;NinjaTrader doesn't ask me&quot;." />
+                               Text="Live trading or Simulation: NT8 Automater answers NinjaTrader's &quot;Live Trading or Simulation?&quot; question after login, which decides what NinjaTrader connects to. Multi-provider mode: if you've turned it on in NinjaTrader's options (for IBKR, Schwab, Market Replay and so on), NinjaTrader doesn't ask, and NT8 Automater leaves connections entirely to you. Set your connections to connect on start-up." />
                 </StackPanel>
 
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="NinjaTrader location" Style="{StaticResource FieldLabel}" VerticalAlignment="Top" Margin="0,4,12,0" />

@@ -16,7 +16,11 @@ Automatically launches NinjaTrader 8, logs in, and enables all strategies in the
 2. Double-click it.
 3. Fill in:
    * **NinjaTrader username** and **Password**: the ones you use to log in to NinjaTrader. The password is saved securely in Windows Credential Manager, only for your Windows account.
-   * **Trading mode**: what to pick when NinjaTrader asks "Live Trading or Simulation?" after login. If you never see that question, choose "NinjaTrader doesn't ask me".
+   * **Trading mode**: decides who's responsible for NinjaTrader's connection.
+     * **Live trading** or **Simulation**: NinjaTrader normally asks "Live Trading or Simulation?" after login, and the answer decides what it connects to. NT8 Automater answers it for you.
+     * **Multi-provider mode**: if you've turned on multi-provider mode in NinjaTrader's options (needed for IBKR, Schwab, Market Replay and other non-NinjaTrader connections), NinjaTrader doesn't ask. NT8 Automater then leaves connections entirely to you, so set your connections to **Connect on start-up** in NinjaTrader.
+
+     If this doesn't match how NinjaTrader is set up, the tool stops instead of guessing.
    * **NinjaTrader location**: usually already correct. Use **Browse...** if NinjaTrader is installed somewhere else.
    * **Wait after login**: how long to let connections and charts load before turning strategies on. Increase this if strategies fail to enable.
    * **Run automatically when I sign in to Windows**: tick this to have everything happen by itself each time you sign in.
@@ -40,6 +44,7 @@ Close NinjaTrader before running. The tool needs to start NinjaTrader itself, an
 Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20 are kept). Click **Open log folder** to find it. If something goes wrong, the window says what to try. Send the newest log file along when asking for help. Passwords are never written to the log.
 
 * **It doesn't work when the computer is locked or I'm connected by Remote Desktop.** Windows doesn't allow controlling other apps while the screen is locked or a Remote Desktop window is minimized or disconnected. Stay signed in with the screen unlocked while it runs.
+* **"NinjaTrader isn't connected to a data source".** NinjaTrader won't let strategies be turned on until it's connected, and the tool waits up to 30 seconds for that. In multi-provider mode, connecting is up to you: turn on **Connect on start-up** in your connection's settings. In Live trading or Simulation mode, NinjaTrader's own connection didn't come up; check your internet connection and NinjaTrader's Log tab.
 * **Strategies fail to enable.** Increase **Wait after login** so NinjaTrader has more time to connect.
 
 ## Advanced: Scripts and Task Scheduler
@@ -48,7 +53,7 @@ Run `NT8Automater.exe --headless` to run without a window, for example from Task
 
 * `NT8A_USER` and `NT8A_PASS`: NinjaTrader username and password. If either is set, both are taken from the environment instead of Credential Manager.
 * `NT8A_PATH`: path to NinjaTrader.exe.
-* `NT8A_LIVE`: `TRUE`/`yes`/`1`/`live` for live trading, `FALSE`/`no`/`0`/`sim` for simulation.
+* `NT8A_LIVE`: `TRUE`/`yes`/`1`/`live` for live trading, `FALSE`/`no`/`0`/`sim` for simulation. As in v1, leave it out for multi-provider mode if no settings have been saved in the window.
 * `NT8A_CONN_DELAY`: seconds to wait after login (0 to 3600).
 
 A path given as the first argument overrides everything else. Output is written to the log file and to the console it was started from. Exit codes: `0` success, `1` failure (including any strategy that could not be enabled), `2` stopped with Ctrl+C.

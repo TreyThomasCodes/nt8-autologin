@@ -20,6 +20,9 @@ public static class EnvironmentSettings
     public static string? Live => Get("NT8A_LIVE");
     public static string? ConnDelay => Get("NT8A_CONN_DELAY");
 
+    /// <summary>True if any v1 variable is set, i.e. this looks like a v1 setup.</summary>
+    public static bool AnyV1VariableSet => (User ?? Password ?? Path ?? Live ?? ConnDelay) is not null;
+
     /// <summary>Options for a headless run: command-line path, then environment variables, then saved settings.</summary>
     public static AutomationOptions ResolveHeadless(string? commandLinePath)
     {
@@ -49,7 +52,8 @@ public static class EnvironmentSettings
             commandLinePath ?? Path ?? saved.NinjaTraderPath,
             user ?? "",
             pass ?? "",
-            Live is { } live ? ParseTradingMode(live) : saved.Mode,
+            // In v1, leaving NT8A_LIVE out meant multi-provider mode; keep that meaning until settings are saved.
+            Live is { } live ? ParseTradingMode(live) : AppSettings.Exists ? saved.Mode : TradingMode.MultiProvider,
             ConnDelay is { } delay ? ParseConnDelay(delay) : saved.ConnectionDelaySeconds);
     }
 
@@ -60,7 +64,7 @@ public static class EnvironmentSettings
             "false" or "no" or "n" or "0" or "sim" or "simulation" => TradingMode.Simulation,
             _ => throw new AutomationException(
                 $"The NT8A_LIVE setting is \"{raw}\", which isn't recognized.",
-                "Use TRUE for live trading or FALSE for simulation. Remove it entirely if NinjaTrader doesn't ask you to choose."),
+                "Use TRUE for live trading or FALSE for simulation. Remove it entirely if NinjaTrader is in multi-provider mode."),
         };
 
     public static int ParseConnDelay(string raw)

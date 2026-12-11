@@ -9,12 +9,23 @@ using System.Text.Json.Serialization;
 
 namespace TreyThomasCodes.Nt8Automater.Settings;
 
+/// <summary>
+/// Who is responsible for NinjaTrader's connection. By default NinjaTrader asks "Live Trading or
+/// Simulation?" after login, and the answer decides what it connects to, so the automater picks the
+/// connection. In multi-provider mode (a NinjaTrader option, needed for IBKR, Schwab, Market Replay,
+/// Sim101 and so on) there is no question: the automater stays out of connections entirely and relies
+/// on the user's own connection settings (e.g. "Connect on start-up").
+/// </summary>
 public enum TradingMode
 {
-    /// <summary>NinjaTrader doesn't show a Live/Simulation choice (e.g. multi-provider setups).</summary>
-    NotAsked,
+    /// <summary>Answer NinjaTrader's question with Live Trading.</summary>
     Live,
+
+    /// <summary>Answer NinjaTrader's question with Simulation.</summary>
     Simulation,
+
+    /// <summary>NinjaTrader is in multi-provider mode, so there is no question to answer.</summary>
+    MultiProvider,
 }
 
 /// <summary>
@@ -41,7 +52,7 @@ public sealed class AppSettings
     public static bool Exists => File.Exists(FilePath);
 
     public string NinjaTraderPath { get; set; } = DefaultNinjaTraderPath;
-    public TradingMode Mode { get; set; } = TradingMode.NotAsked;
+    public TradingMode Mode { get; set; } = TradingMode.Simulation;
     public int ConnectionDelaySeconds { get; set; } = DefaultConnectionDelaySeconds;
 
     /// <summary>Set once the user has accepted moving a v1 (environment variable) setup; stops the offer reappearing.</summary>

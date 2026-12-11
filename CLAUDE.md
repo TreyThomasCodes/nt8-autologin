@@ -31,7 +31,7 @@ Normally set in the window. In `--headless` mode these environment variables ove
 
 - `NT8A_USER` / `NT8A_PASS` - NT username/password (if either is set, both come from env instead of Credential Manager)
 - `NT8A_PATH` - path to NinjaTrader.exe. Defaults to `C:\Program Files\NinjaTrader 8\bin\NinjaTrader.exe`.
-- `NT8A_LIVE` - `TRUE`/`yes`/`1`/`live` or `FALSE`/`no`/`0`/`sim`. Omit for multi-provider mode where no mode selector appears.
+- `NT8A_LIVE` - `TRUE`/`yes`/`1`/`live` or `FALSE`/`no`/`0`/`sim`. Omitted (with no saved settings) means multi-provider mode, as in v1.
 - `NT8A_CONN_DELAY` - seconds to wait for connections after login before enabling strategies (0-3600). Defaults to `10`.
 
 ## Error Handling & Logging
@@ -43,7 +43,10 @@ Errors meant for end users are thrown as `AutomationException(message, hint)`: p
 **FlaUI.UIA3 v5.0.0** - UI Automation library. Elements are located by AutomationId (e.g., `tbUserName`, `passwordBox`, `btnLogin`, `btnLiveTrading`, `btnSimulation`). Waiting uses the cancellable `WaitFor` helper in `NinjaTraderAutomator` rather than `Retry.WhileNull()`. Prefer UIA patterns (ValuePattern, InvokePattern, SelectionItemPattern) over `Click()`: they work when the desktop isn't being rendered and don't move the user's mouse.
 
 Verified against NinjaTrader 8 (don't "fix" these without re-testing on a real install):
+- The Live/Simulation prompt (`btnLiveTrading`/`btnSimulation`) is NinjaTrader's default after login. Enabling multi-provider mode in NinjaTrader's options (needed for IBKR, Schwab, Market Replay, etc.) removes it, and the Control Center appears directly. `TradingMode` is really about who owns the connection: Live/Simulation means the automater picks it (by answering the prompt); MultiProvider means the automater stays out of connections and relies on the user's NinjaTrader setup ("Connect on start-up"). It must match NinjaTrader: Live/Simulation with no prompt, or MultiProvider with a prompt, stops the run (never guess live vs. sim). User-facing text (UI help, hints, README) should explain it in those terms.
+- Sim101 only exists in multi-provider mode. In default mode, "Simulation" means NinjaTrader's own simulation accounts.
 - The strategy Enabled checkbox (`EnableDisableSingleStrategyCommand`) must be clicked for real. Its TogglePattern only flips the checkbox and does not run NinjaTrader's command, so the strategy stays disabled while looking checked.
+- The Enabled checkboxes are disabled (greyed out) until NinjaTrader has a data connection. The tool waits up to `ConnectionWait` for them, never clicks a disabled one, and reports "not connected" rather than a generic failure. It does not connect for the user; auto-connect is a per-connection NinjaTrader setting ("Connect on start-up").
 - Read enabled state from the row's `RecordRowN_Enabled` cell (NinjaTrader's data), not the checkbox. Cell AutomationIds are `RecordRowN_<column header>`.
 - The Strategies grid is inside the TabItem `StrategiesGridTabItem`; only the selected tab's content exists in the tree.
 - Enabling can raise an `NTMessageBox` dialog (e.g. "Order Confirmation") inside the Control Center that blocks further input. OK-only notices are dismissed and logged; anything with more choices stops the run (`HandleNinjaTraderMessages`).

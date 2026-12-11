@@ -7,6 +7,8 @@
 using System.Diagnostics;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
 using TreyThomasCodes.Nt8Automater.Settings;
 using FlaUiApplication = FlaUI.Core.Application;
@@ -80,24 +82,14 @@ public static class NinjaTraderAutomator
         btnLogin.Focus();
         btnLogin.Invoke();
 
-        if (o.Mode != TradingMode.NotAsked)
-        {
-            var isLive = o.Mode == TradingMode.Live;
-            var targetId = isLive ? "btnLiveTrading" : "btnSimulation";
-            var targetBtn = WaitFor(
-                () => window.FindFirstDescendant(cf => cf.ByAutomationId(targetId)),
-                TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(500), ct)
-                ?? throw new AutomationException(
-                    "NinjaTrader never asked whether to use Live Trading or Simulation.",
-                    "Check that your username and password are correct (try logging in to NinjaTrader yourself once). " +
-                    "If NinjaTrader doesn't normally show that choice for you, set Trading mode to \"NinjaTrader doesn't ask me\".");
-            Log.Info($"Selecting {(isLive ? "Live Trading" : "Simulation")} mode...");
-            targetBtn.AsButton().Invoke();
-        }
-
-        // --- Phase 1: Find the Control Center ---
+        // --- Phase 1: Wait for the Control Center ---
+        // Depending on the account, NinjaTrader may first ask "Live Trading or Simulation?". Wait for
+        // whichever comes first: answer the question if it's asked, carry on if the Control Center appears.
         Log.Info("Waiting for NinjaTrader to finish loading...");
         var desktop = automation.GetDesktop();
+        var modeName = o.Mode == TradingMode.Live ? "Live Trading" : "Simulation";
+        var modeButtonId = o.Mode == TradingMode.Live ? "btnLiveTrading" : "btnSimulation";
+        var modeChosen = false;
         AutomationElement? controlCenter = null;
         var ccDeadline = DateTime.UtcNow.AddSeconds(120);
         while (DateTime.UtcNow < ccDeadline)
@@ -111,14 +103,35 @@ public static class NinjaTraderAutomator
             if (controlCenter is not null)
                 break;
 
-            if (o.Mode == TradingMode.NotAsked
-                && TryFind(() => window.FindFirstDescendant(cf => cf.ByAutomationId("btnLiveTrading"))) is not null)
-                throw new AutomationException(
-                    "NinjaTrader is asking whether to use Live Trading or Simulation, but this tool wasn't told which to pick.",
-                    "Set Trading mode to Live or Simulation in NT8 Automater's settings, then run again.");
+            if (!modeChosen)
+            {
+                if (o.Mode == TradingMode.MultiProvider)
+                {
+                    // Never guess between live and simulated trading.
+                    if (TryFind(() => window.FindFirstDescendant(cf => cf.ByAutomationId("btnLiveTrading"))) is not null)
+                        throw new AutomationException(
+                            "NinjaTrader is asking whether to use Live Trading or Simulation, but NT8 Automater is set to multi-provider mode.",
+                            "Set Trading mode to Live trading or Simulation in NT8 Automater, then run again. " +
+                            "(NinjaTrader only skips this question when multi-provider mode is turned on in its options.)");
+                }
+                else if (TryFind(() => window.FindFirstDescendant(cf => cf.ByAutomationId(modeButtonId))) is { } modeButton)
+                {
+                    Log.Info($"Selecting {modeName} mode...");
+                    modeButton.AsButton().Invoke();
+                    modeChosen = true;
+                }
+            }
 
-            Sleep(TimeSpan.FromSeconds(2), ct);
+            Sleep(TimeSpan.FromSeconds(1), ct);
         }
+
+        // NinjaTrader skips the question only in multi-provider mode. Then "Simulation" means nothing and
+        // the user may be connected to a live account, so stop rather than carry on under a false belief.
+        if (controlCenter is not null && o.Mode != TradingMode.MultiProvider && !modeChosen)
+            throw new AutomationException(
+                $"NinjaTrader didn't ask whether to use Live Trading or Simulation, so it's in multi-provider mode. Your {modeName} setting can't be applied.",
+                "If you use multi-provider mode on purpose, set Trading mode to Multi-provider mode in NT8 Automater. " +
+                "Otherwise turn multi-provider mode off in NinjaTrader's options. NinjaTrader was left open and no strategies were turned on.");
 
         var ccWindow = controlCenter?.AsWindow()
             ?? throw new AutomationException(
@@ -181,12 +194,12 @@ public static class NinjaTraderAutomator
 
         Log.Info($"Found {Plural(rows.Length, "strategy", "strategies")}.");
 
-        int enabled = 0, alreadyEnabled = 0, failed = 0;
+        // First pass: which strategies still need turning on.
+        HandleNinjaTraderMessages(ccWindow, desktop);
+        int enabled = 0, alreadyEnabled = 0, failed = 0, notConnected = 0;
+        var pending = new List<(AutomationElement Row, CheckBox Box, string Name)>();
         foreach (var row in rows)
         {
-            ct.ThrowIfCancellationRequested();
-            HandleNinjaTraderMessages(ccWindow, desktop);
-
             var strategyName = DescribeStrategy(row);
             var checkbox = row.FindFirstDescendant(cf => cf.ByControlType(ControlType.CheckBox));
             if (checkbox is null)
@@ -200,6 +213,31 @@ public static class NinjaTraderAutomator
             {
                 alreadyEnabled++;
                 Log.Info($"  {strategyName}: already enabled.");
+            }
+            else
+            {
+                pending.Add((row, cb, strategyName));
+            }
+        }
+
+        // NinjaTrader greys out the Enabled checkboxes until it's connected to a data source, which can
+        // take a while after login (e.g. right after a VPS boots). Wait for that instead of failing.
+        if (pending.Any(p => !IsCheckboxUsable(p.Box)))
+        {
+            Log.Info($"Waiting up to {(int)ConnectionWait.TotalSeconds} seconds for NinjaTrader to connect to your data source...");
+            var connected = WaitUntil(() => pending.All(p => IsCheckboxUsable(p.Box)), ConnectionWait, ct);
+            Log.FileOnly($"Checkboxes usable after waiting: {connected}.");
+        }
+
+        foreach (var (row, cb, strategyName) in pending)
+        {
+            ct.ThrowIfCancellationRequested();
+            HandleNinjaTraderMessages(ccWindow, desktop);
+
+            if (!IsCheckboxUsable(cb))
+            {
+                notConnected++;
+                Log.Warn($"  {strategyName}: can't be turned on until NinjaTrader is connected.");
                 continue;
             }
 
@@ -215,7 +253,17 @@ public static class NinjaTraderAutomator
             }
         }
 
-        Log.Info($"Done. {enabled} enabled, {alreadyEnabled} already on, {failed} failed.");
+        Log.Info($"Done. {enabled} enabled, {alreadyEnabled} already on, {failed + notConnected} not enabled.");
+        if (notConnected > 0)
+            throw new AutomationException(
+                $"NinjaTrader isn't connected to a data source, so {Plural(notConnected, "strategy", "strategies")} couldn't be turned on.",
+                o.Mode == TradingMode.MultiProvider
+                    // Multi-provider: connections are the user's responsibility, not this tool's.
+                    ? "In multi-provider mode, NT8 Automater doesn't connect for you. In NinjaTrader, turn on \"Connect on start-up\" " +
+                      "in your connection's settings so it connects by itself, then run this again."
+                    // Live/Simulation: NinjaTrader's own connection should have come up after the choice was made.
+                    : "NinjaTrader's connection didn't come up after login. Check your internet connection and NinjaTrader's Log tab, " +
+                      "then run this again.");
         if (failed > 0)
             throw new AutomationException(
                 $"{Plural(failed, "strategy", "strategies")} could not be enabled.",
@@ -237,7 +285,9 @@ public static class NinjaTraderAutomator
     //
     // Exception: the strategy "Enabled" checkbox. Its TogglePattern only flips the checkbox; it does NOT
     // run NinjaTrader's EnableDisableSingleStrategyCommand, so the strategy stays disabled while the box
-    // looks checked (verified against NinjaTrader 8). Only a real click enables the strategy.
+    // looks checked (verified against NinjaTrader 8). What does work is going through WPF's click path:
+    // Space on the focused checkbox (ToggleButton handles it via OnClick, which runs the command), with a
+    // real mouse click as the fallback. Space is preferred because it doesn't move the user's mouse.
 
     static void SelectTab(AutomationElement tab)
     {
@@ -268,20 +318,58 @@ public static class NinjaTraderAutomator
         tab.Click();
     }
 
-    /// <summary>Clicks the strategy's checkbox and confirms with NinjaTrader's own Enabled value.</summary>
+    /// <summary>Turns the strategy on (Space key, else a click) and confirms with NinjaTrader's own Enabled value.</summary>
     static bool EnableStrategy(AutomationElement row, CheckBox cb, string strategyName, AutomationElement controlCenter, AutomationElement desktop)
     {
-        cb.Click();
+        var method = "Space key";
+        var enabled = TryPressSpace(cb, controlCenter, strategyName) && ConfirmEnabled(row, cb, controlCenter, desktop);
+
+        // Re-read before falling back: if the strategy did turn on (slowly), clicking would turn it off again.
+        if (!enabled && !IsStrategyEnabled(row, cb))
+        {
+            method = "mouse click";
+            Log.FileOnly($"  {strategyName}: falling back to a mouse click.");
+            cb.Click();
+            enabled = ConfirmEnabled(row, cb, controlCenter, desktop);
+        }
+
+        enabled = enabled || IsStrategyEnabled(row, cb);
+        Log.FileOnly($"  {strategyName}: used {method}; NinjaTrader reports enabled={enabled}.");
+        return enabled;
+    }
+
+    /// <summary>Focuses the checkbox and presses Space, but only if the checkbox really has keyboard focus.</summary>
+    static bool TryPressSpace(CheckBox cb, AutomationElement controlCenter, string strategyName)
+    {
+        try
+        {
+            controlCenter.AsWindow().SetForeground();
+            cb.Focus();
+            if (!WaitUntil(() => cb.Properties.HasKeyboardFocus.ValueOrDefault, TimeSpan.FromSeconds(1)))
+            {
+                Log.FileOnly($"  {strategyName}: couldn't give the checkbox keyboard focus.");
+                return false;
+            }
+            Keyboard.Type(VirtualKeyShort.SPACE);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.FileOnly($"  {strategyName}: Space key failed ({ex.Message}).");
+            return false;
+        }
+    }
+
+    /// <summary>Waits for NinjaTrader to report the strategy enabled, dismissing any notice it shows meanwhile.</summary>
+    static bool ConfirmEnabled(AutomationElement row, CheckBox cb, AutomationElement controlCenter, AutomationElement desktop)
+    {
         var enabled = WaitUntil(() => IsStrategyEnabled(row, cb), TimeSpan.FromSeconds(3));
 
         // NinjaTrader may show a notice after enabling (e.g. about order confirmation). It blocks the
         // Control Center, so deal with it before moving on.
         HandleNinjaTraderMessages(controlCenter, desktop);
 
-        if (!enabled)
-            enabled = WaitUntil(() => IsStrategyEnabled(row, cb), TimeSpan.FromSeconds(2));
-        Log.FileOnly($"  {strategyName}: clicked; NinjaTrader reports enabled={enabled}.");
-        return enabled;
+        return enabled || WaitUntil(() => IsStrategyEnabled(row, cb), TimeSpan.FromSeconds(2));
     }
 
     /// <summary>
@@ -355,6 +443,37 @@ public static class NinjaTraderAutomator
     {
         try { _ = element.Properties.ProcessId.Value; return !element.IsOffscreen; }
         catch { return false; }
+    }
+
+    /// <summary>How long to wait for the Enabled checkboxes to become usable (NinjaTrader connected).</summary>
+    static readonly TimeSpan ConnectionWait = TimeSpan.FromSeconds(30);
+
+    /// <summary>NinjaTrader disables the checkbox while there's no data connection.</summary>
+    static bool IsCheckboxUsable(CheckBox cb)
+    {
+        try { return cb.IsEnabled; }
+        catch { return false; }
+    }
+
+    /// <summary>Like <see cref="WaitUntil(Func{bool}, TimeSpan)"/>, but polls every second and stops if the run is stopped.</summary>
+    static bool WaitUntil(Func<bool> condition, TimeSpan timeout, CancellationToken ct)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            try
+            {
+                if (condition())
+                    return true;
+            }
+            catch
+            {
+                // element briefly unavailable; keep polling
+            }
+            if (DateTime.UtcNow >= deadline)
+                return false;
+            Sleep(TimeSpan.FromSeconds(1), ct);
+        }
     }
 
     static bool WaitUntil(Func<bool> condition, TimeSpan timeout)

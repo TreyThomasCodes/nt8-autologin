@@ -212,6 +212,9 @@ public partial class MainWindow : Window
         if (firstRun)
         {
             // Carry over a v1 (environment variable) setup so existing users don't start from scratch.
+            // In v1, leaving NT8A_LIVE out meant multi-provider mode.
+            if (EnvironmentSettings.Live is null && EnvironmentSettings.AnyV1VariableSet)
+                mode = TradingMode.MultiProvider;
             try { if (EnvironmentSettings.Live is { } live) mode = EnvironmentSettings.ParseTradingMode(live); }
             catch (AutomationException) { /* leave default */ }
             path = EnvironmentSettings.Path ?? path;
