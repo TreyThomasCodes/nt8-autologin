@@ -4,17 +4,23 @@ SPDX-FileCopyrightText: © 2024 Trey Thomas <trey@treythomas.codes>
 SPDX-License-Identifier: MPL-2.0
 -->
 
-# NT8Automater
+# NT8 Automater
 
-Automatically launches NinjaTrader 8, logs in, and enables all strategies in the Control Center.
+Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't have to do it by hand every time you sign in or your computer restarts.
 
-> **Use at your own risk.** This software is provided as-is with no warranties. You are a chode if you run software like this from the internet without auditing it and understanding it. It interacts with your trading software, and you are solely responsible for any consequences of its use.
+> **Use at your own risk.** This software is provided as-is, with no warranty of any kind. It controls your trading software and can turn on strategies that place real orders. Read and understand what it does before running it, and test it with a simulation account first. You are solely responsible for any consequences of using it.
+
+## Requirements
+
+* Windows 10 (version 1903 or later) or Windows 11
+* NinjaTrader 8
 
 ## Getting Started
 
-1. Download `NT8Automater.exe` from the [latest release](../../releases/latest).
-2. Double-click it.
-3. Fill in:
+1. Download `nt8-autologin-win-x64-self-contained.zip` from the [latest release](../../releases/latest).
+2. Extract it to a folder that will stay put, such as `Documents\NT8 Automater`.
+3. Double-click `NT8Automater.exe`. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+4. Fill in:
    * **NinjaTrader username** and **Password**: the ones you use to log in to NinjaTrader. The password is saved securely in Windows Credential Manager, only for your Windows account.
    * **Trading mode**: decides who's responsible for NinjaTrader's connection.
      * **Live trading** or **Simulation**: NinjaTrader normally asks "Live Trading or Simulation?" after login, and the answer decides what it connects to. NT8 Automater answers it for you.
@@ -24,28 +30,49 @@ Automatically launches NinjaTrader 8, logs in, and enables all strategies in the
    * **NinjaTrader location**: usually already correct. Use **Browse...** if NinjaTrader is installed somewhere else.
    * **Wait after login**: how long to let connections and charts load before turning strategies on. Increase this if strategies fail to enable.
    * **Run automatically when I sign in to Windows**: tick this to have everything happen by itself each time you sign in.
-4. Click **Save and run now**.
+5. Close NinjaTrader if it's open. The tool needs to start NinjaTrader itself.
+6. Click **Save and run now**.
 
-While it works, the window minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done. When it finishes, a Windows notification tells you how it went. If something went wrong, the window also comes back so you can see what to try. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run (click the notification to keep it open).
-
-Close NinjaTrader before running. The tool needs to start NinjaTrader itself, and stops if NinjaTrader is already open.
+While it works, the window minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done. When it finishes, a Windows notification tells you how it went. If something went wrong, the window comes back and says what to try. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run; click the notification to keep it open.
 
 ## What It Does
 
-1. Launches NinjaTrader 8 (stops if it's already running)
-2. Fills in your username and password and clicks Login
-3. Selects Live or Simulation mode (if configured)
-4. Waits for the Control Center to appear
-5. Waits for connections to initialize
-6. Opens the Strategies tab and enables all strategies
+1. Starts NinjaTrader 8. It stops if NinjaTrader is already running.
+2. Fills in your username and password and logs in.
+3. Answers NinjaTrader's "Live Trading or Simulation?" question, unless you use multi-provider mode.
+4. Waits for the Control Center, then for your **Wait after login** time.
+5. Opens the Strategies tab. If NinjaTrader isn't connected yet, it waits up to 30 seconds for the connection.
+6. Turns on every strategy that isn't already on, and checks with NinjaTrader that each one really started.
+7. Shows a Windows notification with the result.
+
+It doesn't change your NinjaTrader settings, connect to data sources for you, or turn strategies off.
 
 ## Troubleshooting
 
-Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20 are kept). Click **Open log folder** to find it. If something goes wrong, the window says what to try. Send the newest log file along when asking for help. Passwords are never written to the log.
+Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20 are kept). Click **Open log folder** to find it. When something goes wrong, the window says what to try. Send the newest log file along when asking for help. Passwords are never written to the log.
 
-* **It doesn't work when the computer is locked or I'm connected by Remote Desktop.** Windows doesn't allow controlling other apps while the screen is locked or a Remote Desktop window is minimized or disconnected. Stay signed in with the screen unlocked while it runs.
-* **"NinjaTrader isn't connected to a data source".** NinjaTrader won't let strategies be turned on until it's connected, and the tool waits up to 30 seconds for that. In multi-provider mode, connecting is up to you: turn on **Connect on start-up** in your connection's settings. In Live trading or Simulation mode, NinjaTrader's own connection didn't come up; check your internet connection and NinjaTrader's Log tab.
-* **Strategies fail to enable.** Increase **Wait after login** so NinjaTrader has more time to connect.
+* **"NinjaTrader is already running".** Close NinjaTrader completely and run again.
+* **"NinjaTrader didn't ask whether to use Live Trading or Simulation" / "NinjaTrader is asking whether to use Live Trading or Simulation".** **Trading mode** doesn't match NinjaTrader's multi-provider setting. Choose **Multi-provider mode** if you've turned it on in NinjaTrader's options, otherwise choose **Live trading** or **Simulation**.
+* **"NinjaTrader isn't connected to a data source".** NinjaTrader won't let strategies be turned on until it's connected. In multi-provider mode, connecting is up to you: turn on **Connect on start-up** in your connection's settings. In Live trading or Simulation mode, NinjaTrader's own connection didn't come up; check your internet connection and NinjaTrader's Log tab.
+* **"NinjaTrader is asking a question that this tool can't answer for you".** NinjaTrader showed a message with more than one choice while strategies were being turned on. Answer it in NinjaTrader, then check your strategies. (Messages with just an OK button are closed automatically and written to the log.)
+* **Some strategies "could not be enabled".** Turn them on by hand in the Strategies tab; NinjaTrader's Log tab may say why. Increasing **Wait after login** can help.
+* **It fails when the screen is locked or I'm connected by Remote Desktop.** Turning strategies on needs an unlocked screen that Windows is actually drawing. See [Running on a VPS](#running-on-a-vps).
+
+## Running on a VPS
+
+To have NinjaTrader start by itself whenever the VPS restarts:
+
+1. Set up Windows to sign in automatically as your trading user. Use Microsoft's [Autologon](https://learn.microsoft.com/sysinternals/downloads/autologon) tool, which stores the password encrypted; avoid registry methods that store it in plain text.
+2. Sign in as that user, open NT8 Automater, fill in your settings, tick **Run automatically when I sign in to Windows**, and click **Save and run now** to test it.
+3. Restart the VPS to check that it all happens without you.
+
+While NT8 Automater is running, keep these in mind:
+
+* **Don't minimize the Remote Desktop window.** When it's minimized, Windows stops drawing the VPS's screen and strategies can't be turned on. To make it keep drawing, on the computer you connect *from*, create the registry value `HKEY_CURRENT_USER\Software\Microsoft\Terminal Server Client\RemoteDesktop_SuppressWhenMinimized` (DWORD) and set it to `2`.
+* **Disconnect, don't sign out.** Signing out closes NinjaTrader. Once the run has finished, disconnecting is fine; NinjaTrader keeps running.
+* **Make sure the screen doesn't lock** (or a screensaver start) right after the automatic sign-in.
+
+Nobody may be watching the screen on a VPS, so check the notification centre or the log after a restart to confirm your strategies were turned on.
 
 ## Advanced: Scripts and Task Scheduler
 
@@ -56,7 +83,9 @@ Run `NT8Automater.exe --headless` to run without a window, for example from Task
 * `NT8A_LIVE`: `TRUE`/`yes`/`1`/`live` for live trading, `FALSE`/`no`/`0`/`sim` for simulation. As in v1, leave it out for multi-provider mode if no settings have been saved in the window.
 * `NT8A_CONN_DELAY`: seconds to wait after login (0 to 3600).
 
-A path given as the first argument overrides everything else. Output is written to the log file and to the console it was started from. It also shows a Windows notification when it finishes, which stays in the notification centre; clicking it opens that run's log. Add `--no-notify` to turn this off. Exit codes: `0` success, `1` failure (including any strategy that could not be enabled), `2` stopped with Ctrl+C.
+A path given as the first argument overrides everything else. Output is written to the log file and to the console it was started from. It also shows a Windows notification when it finishes, which stays in the notification centre; clicking it opens that run's log. Add `--no-notify` to turn this off.
+
+Exit codes: `0` success, `1` failure (including any strategy that could not be turned on), `2` stopped with Ctrl+C.
 
 From `cmd`, use `start /wait NT8Automater.exe --headless` so the prompt waits for it to finish.
 
@@ -69,3 +98,9 @@ v1 was configured only with the environment variables above. The first time you 
 * If v1 was started automatically (a shortcut or script in your Startup folder, or a scheduled task), v2 offers to switch to its own **Run automatically when I sign in to Windows** setting. Startup-folder shortcuts are removed for you. Scripts and scheduled tasks are left for you to remove, or change a task to use `--headless` to keep using it.
 
 If you say no, you'll be asked again next time.
+
+v1 was named `TreyThomasCodes.Nt8Automater.exe`; v2 is `NT8Automater.exe`.
+
+## License
+
+[MPL-2.0](LICENSES/MPL-2.0.txt)
