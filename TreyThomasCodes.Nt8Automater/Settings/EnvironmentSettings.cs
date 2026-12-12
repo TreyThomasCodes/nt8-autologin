@@ -48,13 +48,25 @@ public static class EnvironmentSettings
             pass = creds?.Password;
         }
 
+        // Without saved settings this is a v1-style setup, which turned on every strategy.
+        HashSet<StrategyKey>? chosen = null;
+        if (AppSettings.Exists && saved.Strategies == StrategySelection.Chosen)
+        {
+            if (saved.ChosenStrategies.Count == 0)
+                throw new AutomationException(
+                    "No strategies have been chosen to turn on.",
+                    "Open NT8 Automater, click Choose... next to \"Strategies to turn on\", and click Save.");
+            chosen = saved.ChosenStrategies.ToHashSet();
+        }
+
         return new AutomationOptions(
             commandLinePath ?? Path ?? saved.NinjaTraderPath,
             user ?? "",
             pass ?? "",
             // In v1, leaving NT8A_LIVE out meant multi-provider mode; keep that meaning until settings are saved.
             Live is { } live ? ParseTradingMode(live) : AppSettings.Exists ? saved.Mode : TradingMode.MultiProvider,
-            ConnDelay is { } delay ? ParseConnDelay(delay) : saved.ConnectionDelaySeconds);
+            ConnDelay is { } delay ? ParseConnDelay(delay) : saved.ConnectionDelaySeconds,
+            chosen);
     }
 
     public static TradingMode ParseTradingMode(string raw) =>

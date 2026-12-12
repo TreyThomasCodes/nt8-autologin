@@ -29,6 +29,8 @@ public partial class MainWindow : Window
 
     readonly ObservableCollection<LogLine> _lines = [];
     readonly bool _autorun;
+    StrategySelection _strategySelection;
+    List<StrategyKey> _chosenStrategies = [];
     CancellationTokenSource? _cts;
     DispatcherTimer? _closeTimer;
     int _closeIn;
@@ -223,6 +225,11 @@ public partial class MainWindow : Window
                 delay = parsed;
         }
 
+        // v1 turned on every strategy; keep that for v1 setups so their first v2 run doesn't turn nothing on.
+        _strategySelection = firstRun && EnvironmentSettings.AnyV1VariableSet ? StrategySelection.All : settings.Strategies;
+        _chosenStrategies = settings.ChosenStrategies;
+        UpdateStrategiesSummary();
+
         ModeBox.SelectedItem = ModeBox.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == mode.ToString());
         PathBox.Text = path;
         DelayBox.Text = delay.ToString();
@@ -233,7 +240,27 @@ public partial class MainWindow : Window
         !string.IsNullOrWhiteSpace(UserBox.Text)
         && PassBox.Password.Length > 0
         && File.Exists(PathBox.Text.Trim())
-        && int.TryParse(DelayBox.Text.Trim(), out _);
+        && int.TryParse(DelayBox.Text.Trim(), out _)
+        && (_strategySelection == StrategySelection.All || _chosenStrategies.Count > 0);
+
+    void UpdateStrategiesSummary() =>
+        StrategiesSummary.Text = _strategySelection switch
+        {
+            StrategySelection.All => "All strategies",
+            _ when _chosenStrategies.Count == 0 => "None chosen yet",
+            _ when _chosenStrategies.Count == 1 => _chosenStrategies[0].ToString(),
+            _ => $"{_chosenStrategies.Count} strategies chosen",
+        };
+
+    void ChooseStrategiesButton_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new StrategyPickerWindow(_strategySelection, _chosenStrategies) { Owner = this };
+        if (picker.ShowDialog() != true)
+            return;
+        _strategySelection = picker.Selection;
+        _chosenStrategies = picker.Chosen;
+        UpdateStrategiesSummary();
+    }
 
     /// <summary>Validates the form, saves it, and returns the options to run with; null (after telling the user why) if invalid.</summary>
     AutomationOptions? SaveForm()
@@ -251,6 +278,8 @@ public partial class MainWindow : Window
             return Invalid("NinjaTrader wasn't found at that location. Click Browse... to find NinjaTrader.exe.", PathBox);
         if (!int.TryParse(DelayBox.Text.Trim(), out var delay) || delay is < 0 or > AppSettings.MaxConnectionDelaySeconds)
             return Invalid($"\"Wait after login\" must be a whole number of seconds from 0 to {AppSettings.MaxConnectionDelaySeconds}.", DelayBox);
+        if (_strategySelection == StrategySelection.Chosen && _chosenStrategies.Count == 0)
+            return Invalid("Choose which strategies to turn on: click Choose... next to \"Strategies to turn on\".", ChooseStrategiesButton);
 
         try
         {
@@ -258,6 +287,8 @@ public partial class MainWindow : Window
             settings.NinjaTraderPath = path;
             settings.Mode = mode;
             settings.ConnectionDelaySeconds = delay;
+            settings.Strategies = _strategySelection;
+            settings.ChosenStrategies = _chosenStrategies;
             settings.Save();
             CredentialStore.Write(new NinjaTraderCredentials(user, pass));
             WindowsStartup.SetEnabled(StartupBox.IsChecked == true);
@@ -270,7 +301,8 @@ public partial class MainWindow : Window
             return null;
         }
 
-        return new AutomationOptions(path, user, pass, mode, delay);
+        return new AutomationOptions(path, user, pass, mode, delay,
+            _strategySelection == StrategySelection.Chosen ? _chosenStrategies.ToHashSet() : null);
     }
 
     AutomationOptions? Invalid(string message, Control field)

@@ -40,6 +40,9 @@ public static class V1Migration
             if (EnvironmentSettings.Path is { } path)
                 settings.NinjaTraderPath = path;
 
+            // v1 turned on every strategy; keep doing that until the user chooses otherwise.
+            settings.Strategies = StrategySelection.All;
+
             // In v1, leaving NT8A_LIVE out meant multi-provider mode.
             if (EnvironmentSettings.Live is null)
                 settings.Mode = TradingMode.MultiProvider;

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="NT8 Automater"
-        Width="580" Height="720" MinWidth="500" MinHeight="600"
+        Width="700" Height="720" MinWidth="560" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="13"
         Background="#FAFAFA">
@@ -55,6 +55,7 @@ SPDX-License-Identifier: MPL-2.0
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="NinjaTrader username" Style="{StaticResource FieldLabel}" />
@@ -75,7 +76,7 @@ SPDX-License-Identifier: MPL-2.0
                         <ComboBoxItem Tag="MultiProvider" Content="Multi-provider mode (no Live/Simulation question)" />
                     </ComboBox>
                     <TextBlock Style="{StaticResource Help}"
-                               Text="Live trading or Simulation: NT8 Automater answers NinjaTrader's &quot;Live Trading or Simulation?&quot; question after login, which decides what NinjaTrader connects to. Multi-provider mode: if you've turned it on in NinjaTrader's options (for IBKR, Schwab, Market Replay and so on), NinjaTrader doesn't ask, and NT8 Automater leaves connections entirely to you. Set your connections to connect on start-up." />
+                               Text="Your answer to NinjaTrader's &quot;Live Trading or Simulation?&quot; question, which decides what it connects to. If multi-provider mode is on in NinjaTrader's options, it doesn't ask and connections are up to you." />
                 </StackPanel>
 
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="NinjaTrader location" Style="{StaticResource FieldLabel}" VerticalAlignment="Top" Margin="0,4,12,0" />
@@ -94,7 +95,13 @@ SPDX-License-Identifier: MPL-2.0
                                Text="Time for connections and charts to load before strategies are turned on. Increase this if strategies fail to enable." />
                 </StackPanel>
 
-                <CheckBox x:Name="StartupBox" Grid.Row="5" Grid.ColumnSpan="2" Margin="0,4,0,0"
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Strategies to turn on" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
+                <DockPanel Grid.Row="5" Grid.Column="1" Margin="0,0,0,8">
+                    <Button x:Name="ChooseStrategiesButton" DockPanel.Dock="Right" Content="Choose..." Margin="8,0,0,0" Click="ChooseStrategiesButton_Click" />
+                    <TextBlock x:Name="StrategiesSummary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+
+                <CheckBox x:Name="StartupBox" Grid.Row="6" Grid.ColumnSpan="2" Margin="0,4,0,0"
                           Content="Run automatically when I sign in to Windows" />
             </Grid>
         </GroupBox>

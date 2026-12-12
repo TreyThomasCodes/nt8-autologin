@@ -20,7 +20,12 @@ public sealed record AutomationOptions(
     string UserName,
     string Password,
     TradingMode Mode,
-    int ConnectionDelaySeconds);
+    int ConnectionDelaySeconds,
+    IReadOnlySet<StrategyKey>? ChosenStrategies = null) // null: turn on all strategies
+{
+    /// <summary>Whether a strategy may be turned on: all are, unless specific strategies were chosen.</summary>
+    public bool IsChosen(StrategyKey key) => ChosenStrategies is null || ChosenStrategies.Contains(key);
+}
 
 /// <summary>Launches NinjaTrader, logs in, and enables all strategies in the Control Center.</summary>
 public static class NinjaTraderAutomator
@@ -186,7 +191,7 @@ public static class NinjaTraderAutomator
         // Each strategy is a DataItem row; its cells are Custom elements with AutomationIds like "RecordRow0_Strategy".
         var rows = strategiesGrid.FindAllDescendants(cf => cf.ByControlType(ControlType.DataItem));
 
-        if (rows.Length == 0)
+        if (rows.Length == 0 && o.ChosenStrategies is null)
         {
             Log.Warn("No strategies were found on the Strategies tab, so there was nothing to enable.");
             return "Logged in, but no strategies were found to turn on.";
@@ -196,11 +201,22 @@ public static class NinjaTraderAutomator
 
         // First pass: which strategies still need turning on.
         HandleNinjaTraderMessages(ccWindow, desktop);
-        int enabled = 0, alreadyEnabled = 0, failed = 0, notConnected = 0;
+        int enabled = 0, alreadyEnabled = 0, failed = 0, notConnected = 0, leftOff = 0;
         var pending = new List<(AutomationElement Row, CheckBox Box, string Name)>();
+        var found = new HashSet<StrategyKey>();
         foreach (var row in rows)
         {
             var strategyName = DescribeStrategy(row);
+            var key = KeyOf(row);
+            if (key is not null)
+                found.Add(key);
+            if (key is null ? o.ChosenStrategies is not null : !o.IsChosen(key))
+            {
+                leftOff++;
+                Log.Info($"  {strategyName}: not chosen, left as it is.");
+                continue;
+            }
+
             var checkbox = row.FindFirstDescendant(cf => cf.ByControlType(ControlType.CheckBox));
             if (checkbox is null)
             {
@@ -219,6 +235,16 @@ public static class NinjaTraderAutomator
                 pending.Add((row, cb, strategyName));
             }
         }
+
+        // A chosen strategy that NinjaTrader doesn't show (renamed, deleted, or in a workspace that isn't open)
+        // can't be turned on. Say so now, before turning anything on.
+        var missing = o.ChosenStrategies?.Where(k => !found.Contains(k)).ToList() ?? [];
+        if (missing.Count > 0)
+            throw new AutomationException(
+                $"{Plural(missing.Count, "chosen strategy isn't", "chosen strategies aren't")} in NinjaTrader's Strategies tab: " +
+                string.Join("; ", missing) + ". Nothing was turned on.",
+                "It may have been renamed or removed, or be in a workspace NinjaTrader didn't open. " +
+                "Click Choose... next to \"Strategies to turn on\" in NT8 Automater and update your choice.");
 
         // NinjaTrader greys out the Enabled checkboxes until it's connected to a data source, which can
         // take a while after login (e.g. right after a VPS boots). Wait for that instead of failing.
@@ -253,7 +279,7 @@ public static class NinjaTraderAutomator
             }
         }
 
-        Log.Info($"Done. {enabled} enabled, {alreadyEnabled} already on, {failed + notConnected} not enabled.");
+        Log.Info($"Done. {enabled} enabled, {alreadyEnabled} already on, {failed + notConnected} not enabled, {leftOff} not chosen.");
         if (notConnected > 0)
             throw new AutomationException(
                 $"NinjaTrader isn't connected to a data source, so {Plural(notConnected, "strategy", "strategies")} couldn't be turned on.",
@@ -269,7 +295,7 @@ public static class NinjaTraderAutomator
                 $"{Plural(failed, "strategy", "strategies")} could not be enabled.",
                 "Check those strategies in NinjaTrader's Strategies tab and enable them by hand. NinjaTrader may show the reason in its Log tab.");
 
-        return (enabled, alreadyEnabled) switch
+        var summary = (enabled, alreadyEnabled) switch
         {
             (0, 0) => "Logged in, but no strategies could be turned on.",
             (0, 1) => "Logged in. Your strategy was already on.",
@@ -277,6 +303,9 @@ public static class NinjaTraderAutomator
             (_, 0) => $"Logged in and turned on {Plural(enabled, "strategy", "strategies")}.",
             _ => $"Logged in and turned on {Plural(enabled, "strategy", "strategies")} ({alreadyEnabled} already on).",
         };
+        if (leftOff > 0)
+            summary += $" {Plural(leftOff, "other strategy was", "other strategies were")} not chosen and left as {(leftOff == 1 ? "it was" : "they were")}.";
+        return summary;
     }
 
     // Prefer UI Automation patterns over mouse clicks where they work: patterns talk to the control
@@ -378,6 +407,17 @@ public static class NinjaTraderAutomator
     /// </summary>
     static bool IsStrategyEnabled(AutomationElement row, CheckBox cb) =>
         Cell(row, "Enabled") is { } value ? value.Equals("True", StringComparison.OrdinalIgnoreCase) : cb.IsChecked == true;
+
+    /// <summary>The row's identity as shown in the grid, matching <see cref="NinjaTraderStrategies"/>; null if unreadable.</summary>
+    static StrategyKey? KeyOf(AutomationElement row)
+    {
+        var name = Cell(row, "Strategy");
+        var instrument = Cell(row, "Instrument");
+        var account = Cell(row, "Account display name");
+        return string.IsNullOrWhiteSpace(name) || instrument is null || account is null
+            ? null
+            : new StrategyKey(name, instrument, account);
+    }
 
     /// <summary>E.g. "Sample MA crossover (MNQ 12-26, Sim101)".</summary>
     static string DescribeStrategy(AutomationElement row)

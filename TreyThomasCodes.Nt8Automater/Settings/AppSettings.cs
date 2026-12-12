@@ -28,6 +28,15 @@ public enum TradingMode
     MultiProvider,
 }
 
+public enum StrategySelection
+{
+    /// <summary>Turn on every strategy in NinjaTrader's Strategies tab (v1 behaviour).</summary>
+    All,
+
+    /// <summary>Turn on only <see cref="AppSettings.ChosenStrategies"/>; leave everything else off.</summary>
+    Chosen,
+}
+
 /// <summary>
 /// Non-secret settings, saved as JSON in %APPDATA%\NT8Automater\settings.json.
 /// The username and password live in Windows Credential Manager (see <see cref="CredentialStore"/>).
@@ -54,6 +63,12 @@ public sealed class AppSettings
     public string NinjaTraderPath { get; set; } = DefaultNinjaTraderPath;
     public TradingMode Mode { get; set; } = TradingMode.Simulation;
     public int ConnectionDelaySeconds { get; set; } = DefaultConnectionDelaySeconds;
+
+    /// <summary>Which strategies a run turns on. New setups must choose; v1 setups keep turning on all of them.</summary>
+    public StrategySelection Strategies { get; set; } = StrategySelection.Chosen;
+
+    /// <summary>The strategies to turn on when <see cref="Strategies"/> is <see cref="StrategySelection.Chosen"/>.</summary>
+    public List<StrategyKey> ChosenStrategies { get; set; } = [];
 
     /// <summary>Set once the user has accepted moving a v1 (environment variable) setup; stops the offer reappearing.</summary>
     public bool V1MigrationDone { get; set; }
