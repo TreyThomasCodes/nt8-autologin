@@ -15,6 +15,13 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        DesktopNotifier.Initialize();
+
+        // Started by a click on a notification after the run that showed it had exited: either just
+        // open that run's log, or carry on and show the window.
+        if (DesktopNotifier.LaunchedFromNotification && DesktopNotifier.HandledLaunchFromNotification(TimeSpan.FromSeconds(5)))
+            return ExitCodes.Success;
+
         if (HasFlag(args, "--headless"))
             return RunHeadless(args);
 
@@ -80,9 +87,15 @@ static class Program
         };
 
         var commandLinePath = args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal));
-        var exitCode = AutomationRunner.Execute(() => EnvironmentSettings.ResolveHeadless(commandLinePath), cts.Token).ExitCode;
+        var outcome = AutomationRunner.Execute(() => EnvironmentSettings.ResolveHeadless(commandLinePath), cts.Token);
         Console.Out.Flush();
-        return exitCode;
+
+        // Nobody may be watching the console (e.g. Task Scheduler), so also say how it went on screen.
+        // The notification outlives this process; clicking it opens the log, since there's no window.
+        if (!HasFlag(args, "--no-notify"))
+            DesktopNotifier.ShowOutcome(outcome, Log.FilePath ?? Log.LogDirectory);
+
+        return outcome.ExitCode;
     }
 
     static bool HasFlag(string[] args, string flag) =>

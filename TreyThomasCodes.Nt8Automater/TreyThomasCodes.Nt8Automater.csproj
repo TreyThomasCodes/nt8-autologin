@@ -1,11 +1,12 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- A Windows 10 SDK target is needed for Windows notifications (CommunityToolkit.WinUI.Notifications,
+         whose desktop build requires 10.0.18362+). Runs on Windows 10 1903 and later. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.18362.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
-    <!-- Only for NotifyIcon (desktop notifications); WinForms ships in the same desktop runtime as WPF. -->
-    <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>NT8Automater</AssemblyName>
@@ -17,15 +18,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.WinUI.Notifications" Version="7.1.2" />
     <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- WPF leaves System.IO out of implicit usings (Path clashes with System.Windows.Shapes.Path). -->
     <Using Include="System.IO" />
-    <!-- Keep WinForms/Drawing out of implicit usings so Application, MessageBox etc. stay the WPF ones. -->
-    <Using Remove="System.Windows.Forms" />
-    <Using Remove="System.Drawing" />
   </ItemGroup>
 
 </Project>

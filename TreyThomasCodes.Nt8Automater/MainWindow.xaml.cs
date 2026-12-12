@@ -29,7 +29,6 @@ public partial class MainWindow : Window
 
     readonly ObservableCollection<LogLine> _lines = [];
     readonly bool _autorun;
-    readonly DesktopNotifier _notifier = new();
     CancellationTokenSource? _cts;
     DispatcherTimer? _closeTimer;
     int _closeIn;
@@ -41,12 +40,13 @@ public partial class MainWindow : Window
         LogList.ItemsSource = _lines;
 
         Log.Message += OnLogMessage;
+        Action showWindow = () => Dispatcher.BeginInvoke(BringToFront);
+        DesktopNotifier.ShowWindowRequested += showWindow;
         Closed += (_, _) =>
         {
             Log.Message -= OnLogMessage;
-            _notifier.Dispose();
+            DesktopNotifier.ShowWindowRequested -= showWindow;
         };
-        _notifier.Activated += BringToFront;
 
         LoadForm();
         WindowsStartup.RefreshPathIfEnabled();
@@ -313,16 +313,13 @@ public partial class MainWindow : Window
         if (outcome.ExitCode == ExitCodes.Success)
         {
             // Stay minimized so NinjaTrader stays in front; the notification says how it went.
-            _notifier.Show("NinjaTrader is ready", outcome.Summary, isError: false);
+            DesktopNotifier.ShowOutcome(outcome, logPath: null);
             if (closeWhenDone)
                 StartCloseCountdown();
         }
         else
         {
-            _notifier.Show(
-                outcome.ExitCode == ExitCodes.Stopped ? "NT8 Automater stopped" : "NT8 Automater needs attention",
-                outcome.Summary + " Click for details.",
-                isError: outcome.ExitCode == ExitCodes.Failed);
+            DesktopNotifier.ShowOutcome(outcome, logPath: null);
             BringToFront();
         }
     }

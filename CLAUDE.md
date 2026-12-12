@@ -10,7 +10,7 @@ Layout (`TreyThomasCodes.Nt8Automater/`, builds `NT8Automater.exe`):
 
 - `Program.cs` - entry point. No args or `--autorun` → window (`--autorun` is what the Windows startup entry uses: runs immediately, closes 15s after success). `--headless` → no window, for Task Scheduler/scripts; attaches to the parent console.
 - `MainWindow.xaml(.cs)` - settings form, Run/Stop, live progress list. Minimizes itself during a run so automation clicks can't land on it; stays minimized on success and only restores on failure/stop.
-- `DesktopNotifier.cs` - end-of-run Windows notifications via a WinForms `NotifyIcon` (the only WinForms use; `System.Windows.Forms`/`System.Drawing` are removed from implicit usings to avoid clashing with WPF types). Window mode only; headless relies on exit codes.
+- `DesktopNotifier.cs` - end-of-run Windows notifications via CommunityToolkit.WinUI.Notifications, shown in both window and headless mode (`--no-notify` turns them off in headless). They're registered to the app, so they stay in the notification centre after the process exits; tray-icon balloons don't (Windows removes them with the process). Clicking one relaunches the exe if needed: headless notifications open the run's log in Notepad (many PCs have no `.log` association), window ones show the window. `Program.Main` calls `DesktopNotifier.Initialize()` first and exits early if launched only to open a log. The click handler must finish its action before signalling, or the relaunched process exits first.
 - `Automation/NinjaTraderAutomator.cs` - the UI automation. Honors a `CancellationToken` between steps (Stop button / Ctrl+C).
 - `Automation/AutomationRunner.cs` - wraps a run: new log file, maps exceptions to messages and returns a `RunOutcome` (exit code from `ExitCodes`: 0 success, 1 failed, 2 stopped; plus a one-line summary). Shared by the window and headless mode.
 - `Settings/` - `AppSettings` (JSON in `%APPDATA%\NT8Automater\settings.json`), `CredentialStore` (username/password in Windows Credential Manager, target `NT8Automater/NinjaTrader`, via P/Invoke), `WindowsStartup` (HKCU Run key), `EnvironmentSettings` (v1 `NT8A_*` env vars), `V1Migration` (one-time move of env vars into Credential Manager/settings.json, removes user-scope vars; offered only in interactive launches, recorded via `AppSettings.V1MigrationDone`), `LegacyStartup` (finds v1 auto-starts: Startup-folder shortcuts/scripts and scheduled tasks; only user Startup-folder shortcuts are deleted automatically).
@@ -23,7 +23,7 @@ dotnet run --project TreyThomasCodes.Nt8Automater               # window
 dotnet run --project TreyThomasCodes.Nt8Automater -- --headless # no window
 ```
 
-Targets `net8.0-windows` with WPF. Requires Windows for both building and running (FlaUI uses Windows UI Automation). Do not enable `InvariantGlobalization`: WPF crashes at startup with it.
+Targets `net8.0-windows10.0.19041.0` (minimum Windows 10 1903, required by the notifications package) with WPF. Requires Windows for both building and running (FlaUI uses Windows UI Automation). Do not enable `InvariantGlobalization`: WPF crashes at startup with it.
 
 ## Configuration
 

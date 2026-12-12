@@ -56,7 +56,7 @@ Run `NT8Automater.exe --headless` to run without a window, for example from Task
 * `NT8A_LIVE`: `TRUE`/`yes`/`1`/`live` for live trading, `FALSE`/`no`/`0`/`sim` for simulation. As in v1, leave it out for multi-provider mode if no settings have been saved in the window.
 * `NT8A_CONN_DELAY`: seconds to wait after login (0 to 3600).
 
-A path given as the first argument overrides everything else. Output is written to the log file and to the console it was started from. Exit codes: `0` success, `1` failure (including any strategy that could not be enabled), `2` stopped with Ctrl+C.
+A path given as the first argument overrides everything else. Output is written to the log file and to the console it was started from. It also shows a Windows notification when it finishes, which stays in the notification centre; clicking it opens that run's log. Add `--no-notify` to turn this off. Exit codes: `0` success, `1` failure (including any strategy that could not be enabled), `2` stopped with Ctrl+C.
 
 From `cmd`, use `start /wait NT8Automater.exe --headless` so the prompt waits for it to finish.
 
