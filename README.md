@@ -45,7 +45,7 @@ It counts down for five seconds (click **Stop** to cancel), then minimizes itsel
 
 When you open the window and a new version is out, a banner offers it: click **What's new** to read about it, or **Update now** to install it. NT8 Automater restarts as the new version, keeping your settings. It never updates by itself, and runs that start automatically never check, so an update can't change anything on a VPS while nobody is watching. The installed version is shown at the bottom of the window.
 
-Testers can tick **Offer beta versions (for testers)** beside the version to be offered beta versions too. Betas may have problems, so don't use them on the computer you trade live with. Unticking it doesn't go back to the regular version: you keep the beta until the next regular version comes out, which is then offered as usual.
+Testers can set **Updates** (beside the version) to **Beta** to be offered beta versions too. Betas may have problems, so don't use them on the computer you trade live with. Switching back to **Stable** doesn't undo a beta: you keep it until the next stable version comes out, which is then offered as usual.
 
 ## What It Does
 

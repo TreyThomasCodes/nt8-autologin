@@ -52,8 +52,8 @@ public partial class MainWindow : Window
         VersionText.Text = AppUpdates.CurrentVersion is { } version ? $"Version {version}" : "Development build";
         if (AppUpdates.CurrentVersion is not null)
         {
-            BetaBox.IsChecked = AppSettings.Load().BetaUpdates;
-            BetaBox.Visibility = Visibility.Visible;
+            SetChannel(AppSettings.Load().BetaUpdates);
+            UpdatesChoice.Visibility = Visibility.Visible;
         }
         if (AppUpdates.JustUpdatedTo is { } updatedTo)
             StatusText.Text = $"Updated to version {updatedTo}.";
@@ -86,16 +86,25 @@ public partial class MainWindow : Window
     UpdateOffer? _updateOffer;
     bool _updating;
 
-    bool BetaUpdates => BetaBox.IsChecked == true;
+    bool BetaUpdates => ChannelBox.SelectedIndex == 1;
+    bool _settingChannel;
+
+    /// <summary>Selects Stable or Beta without treating it as the user's choice.</summary>
+    void SetChannel(bool beta)
+    {
+        _settingChannel = true;
+        ChannelBox.SelectedIndex = beta ? 1 : 0;
+        _settingChannel = false;
+    }
 
     async Task ShowUpdateIfAvailableAsync()
     {
         // No toggling or installing mid-check, so the banner always matches the checkbox.
-        BetaBox.IsEnabled = UpdateButton.IsEnabled = false;
+        ChannelBox.IsEnabled = UpdateButton.IsEnabled = false;
         try { _updateOffer = await AppUpdates.CheckAsync(BetaUpdates); }
         finally
         {
-            BetaBox.IsEnabled = !_updating;
+            ChannelBox.IsEnabled = !_updating;
             UpdateButton.IsEnabled = !_updating && _cts is null;
         }
         if (_updateOffer is null)
@@ -110,22 +119,26 @@ public partial class MainWindow : Window
         UpdateBanner.Visibility = Visibility.Visible;
     }
 
-    async void BetaBox_Click(object sender, RoutedEventArgs e)
+    async void ChannelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (BetaUpdates && MessageBox.Show(this,
+        if (_settingChannel)
+            return;
+
+        var beta = BetaUpdates;
+        if (beta && MessageBox.Show(this,
                 "Beta versions let you try new features before everyone else, but they may have problems.\n\n" +
                 "Don't use them on the computer you trade live with. Updates are still only installed when you click Update now.\n\n" +
-                "Offer beta versions?",
+                "Switch to beta updates?",
                 "NT8 Automater", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
         {
-            BetaBox.IsChecked = false;
+            SetChannel(false);
             return;
         }
 
         try
         {
             var settings = AppSettings.Load();
-            settings.BetaUpdates = BetaUpdates;
+            settings.BetaUpdates = beta;
             settings.Save();
         }
         catch (Exception ex)
@@ -133,10 +146,14 @@ public partial class MainWindow : Window
             Log.FileOnly(ex.ToString());
             MessageBox.Show(this, $"This setting couldn't be saved:\n\n{ex.Message}", "NT8 Automater",
                 MessageBoxButton.OK, MessageBoxImage.Error);
-            BetaBox.IsChecked = !BetaUpdates;
+            SetChannel(!beta);
             return;
         }
 
+        // Switching back never downgrades, so say so rather than let "Stable" suggest it already happened.
+        StatusText.Text = !beta && AppUpdates.CurrentVersion is { } current && current.Contains('-')
+            ? $"You'll stay on {current} until the next stable version comes out."
+            : "";
         await ShowUpdateIfAvailableAsync();
     }
 
@@ -152,7 +169,7 @@ public partial class MainWindow : Window
             return;
 
         _updating = true;
-        RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = BetaBox.IsEnabled = false;
+        RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = ChannelBox.IsEnabled = false;
         UpdateText.Text = "Downloading the update...";
         try
         {
@@ -166,7 +183,7 @@ public partial class MainWindow : Window
             UpdateText.Text = "The update couldn't be installed. Check your internet connection and try again, " +
                               "or download the latest version from the website (What's new).";
             _updating = false;
-            RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = BetaBox.IsEnabled = true;
+            RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = ChannelBox.IsEnabled = true;
         }
     }
 
