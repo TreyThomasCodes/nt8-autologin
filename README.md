@@ -6,6 +6,10 @@ SPDX-License-Identifier: MPL-2.0
 
 # NT8 Automater
 
+[![Latest release](https://img.shields.io/github/v/release/TreyThomasCodes/nt8-autologin?label=download)](https://github.com/TreyThomasCodes/nt8-autologin/releases/latest)
+[![License: MPL-2.0](https://img.shields.io/github/license/TreyThomasCodes/nt8-autologin)](LICENSE)
+![Windows](https://img.shields.io/badge/platform-Windows%2010%2B-0078D4)
+
 Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't have to do it by hand every time you sign in or your computer restarts.
 
 > **Use at your own risk.** This software is provided as-is, with no warranty of any kind. It controls your trading software and can turn on strategies that place real orders. Read and understand what it does before running it, and test it with a simulation account first. You are solely responsible for any consequences of using it.
