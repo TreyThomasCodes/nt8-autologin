@@ -54,6 +54,7 @@ Verified against NinjaTrader 8 (don't "fix" these without re-testing on a real i
 - Read enabled state from the row's `RecordRowN_Enabled` cell (NinjaTrader's data), not the checkbox. Cell AutomationIds are `RecordRowN_<column header>`.
 - The Strategies grid is inside the TabItem `StrategiesGridTabItem`; only the selected tab's content exists in the tree.
 - Enabling can raise an `NTMessageBox` dialog (e.g. "Order Confirmation") inside the Control Center that blocks further input. OK-only notices are dismissed and logged; anything with more choices stops the run (`HandleNinjaTraderMessages`).
+- Any other modal NinjaTrader window stops the run without pressing anything (`StopIfBlockedByOtherWindow`), e.g. "Action Required" asking to accept an exchange data agreement (a child window of the Control Center with Accept/Dismiss buttons and no AutomationIds; it can appear mid-run and steals focus, so the Space key fails). Agreements and questions are the user's decision: never auto-answer them, and check for them before falling back to a mouse click.
 
 ## License
 

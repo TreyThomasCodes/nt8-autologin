@@ -356,6 +356,8 @@ public static class NinjaTraderAutomator
         // Re-read before falling back: if the strategy did turn on (slowly), clicking would turn it off again.
         if (!enabled && !IsStrategyEnabled(row, cb))
         {
+            // A NinjaTrader dialog that just opened is the usual reason the Space key couldn't work; never click past one.
+            HandleNinjaTraderMessages(controlCenter, desktop);
             method = "mouse click";
             Log.FileOnly($"  {strategyName}: falling back to a mouse click.");
             cb.Click();
@@ -457,7 +459,10 @@ public static class NinjaTraderAutomator
             var box = TryFind(() => controlCenter.FindFirstDescendant(cf => cf.ByAutomationId("NTMessageBox")))
                       ?? TryFind(() => desktop.FindFirstChild(cf => cf.ByAutomationId("NTMessageBox")));
             if (box is null)
+            {
+                StopIfBlockedByOtherWindow(controlCenter, desktop);
                 return;
+            }
 
             var title = box.Name;
             var text = TryFind(() => box.FindFirstDescendant(cf => cf.ByAutomationId("txtScrollBar")))?.Name ?? "";
@@ -477,6 +482,44 @@ public static class NinjaTraderAutomator
                 $"NinjaTrader is asking a question that this tool can't answer for you: \"{title}: {text}\"",
                 "Answer it in NinjaTrader, then check that your strategies are enabled.");
         }
+    }
+
+    /// <summary>
+    /// Stops the run if NinjaTrader shows any other modal window, e.g. "Action Required" asking to accept an
+    /// exchange data agreement. Those are the user's decision (sometimes a legal one): never press anything in them.
+    /// </summary>
+    static void StopIfBlockedByOtherWindow(AutomationElement controlCenter, AutomationElement desktop)
+    {
+        var modal = TryFind(() => controlCenter.FindAllChildren(cf => cf.ByControlType(ControlType.Window)).FirstOrDefault(IsModal));
+        if (modal is null)
+        {
+            var pid = controlCenter.Properties.ProcessId.ValueOrDefault;
+            modal = TryFind(() => desktop.FindAllChildren(cf => cf.ByProcessId(pid).And(cf.ByControlType(ControlType.Window)))
+                .FirstOrDefault(w => !Equals(w, controlCenter) && IsModal(w)));
+        }
+        if (modal is null)
+            return;
+
+        var title = string.IsNullOrWhiteSpace(modal.Name) ? "(untitled window)" : modal.Name.Trim();
+        var firstLine = TryFind(() => modal.FindAllChildren(cf => cf.ByControlType(ControlType.Text))
+            .Select(t => t.Name?.Trim())
+            .FirstOrDefault(t => t is not null && t.Any(char.IsLetter) && t != title)); // skips icon glyphs
+        var buttons = TryFind(() => string.Join(", ", modal.FindAllChildren(cf => cf.ByControlType(ControlType.Button))
+            .Select(b => b.Name?.Trim())
+            .Where(n => !string.IsNullOrEmpty(n) && n != "Close")));
+        Log.FileOnly($"Blocking NinjaTrader window \"{title}\", buttons: {buttons}");
+
+        throw new AutomationException(
+            $"NinjaTrader is showing a window that needs your answer: \"{title}" + (firstLine is null ? "\"" : $": {firstLine}\"") +
+            ". NT8 Automater stopped without answering it.",
+            "Read it and answer it yourself in NinjaTrader (this tool never accepts agreements or answers questions for you). " +
+            "Then turn on any strategies that are still off, or close NinjaTrader and run this again.");
+    }
+
+    static bool IsModal(AutomationElement window)
+    {
+        try { return window.Patterns.Window.TryGetPattern(out var p) && p.IsModal.Value; }
+        catch { return false; }
     }
 
     static bool IsAlive(AutomationElement element)
@@ -557,7 +600,7 @@ public static class NinjaTraderAutomator
         }
     }
 
-    static AutomationElement? TryFind(Func<AutomationElement?> find)
+    static T? TryFind<T>(Func<T?> find) where T : class
     {
         try { return find(); }
         catch { return null; }
