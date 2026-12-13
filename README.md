@@ -19,8 +19,11 @@ Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't ha
 
 ![The NT8 Automater window after a successful run](docs/images/main-window.png)
 
+> [!IMPORTANT]
+> **Windows will warn you when you run the installer.** NT8 Automater isn't code-signed yet, so Windows shows a **"Windows protected your PC"** screen with only a **Don't run** button. This is expected: click **More info**, then **Run anyway**. Only do this for `NT8Automater-Setup.exe` downloaded from this project's [releases page](../../releases).
+
 1. Download `NT8Automater-Setup.exe` from the [latest release](../../releases/latest).
-2. Double-click it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. It installs for your Windows account only (no administrator password needed), adds NT8 Automater to the Start menu and desktop, and opens it.
+2. Double-click it, and get past the Windows warning as described above (**More info**, then **Run anyway**). It installs for your Windows account only (no administrator password needed), adds NT8 Automater to the Start menu and desktop, and opens it.
 3. Fill in:
    * **NinjaTrader username** and **Password**: the ones you use to log in to NinjaTrader. The password is saved securely in Windows Credential Manager, only for your Windows account.
    * **Trading mode**: decides who's responsible for NinjaTrader's connection.
@@ -81,6 +84,7 @@ NT8 Automater opens that address after every successful run. If it doesn't arriv
 
 Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20 are kept). Click **Open log folder** to find it. When something goes wrong, the window says what to try. Send the newest log file along when asking for help. Passwords are never written to the log.
 
+* **"Windows protected your PC" when installing.** Expected, because NT8 Automater isn't code-signed yet. Click **More info** (the small link under the message), then **Run anyway**. If there's no **Run anyway** button, your PC's security settings block unsigned apps; ask whoever manages the PC.
 * **"NinjaTrader is already running".** Close NinjaTrader completely and run again.
 * **"NinjaTrader didn't ask whether to use Live Trading or Simulation" / "NinjaTrader is asking whether to use Live Trading or Simulation".** **Trading mode** doesn't match NinjaTrader's multi-provider setting. Choose **Multi-provider mode** if you've turned it on in NinjaTrader's options, otherwise choose **Live trading** or **Simulation**.
 * **"NinjaTrader isn't connected to a data source".** NinjaTrader won't let strategies be turned on until it's connected. In multi-provider mode, connecting is up to you: turn on **Connect on start-up** in your connection's settings. In Live trading or Simulation mode, NinjaTrader's own connection didn't come up; check your internet connection and NinjaTrader's Log tab.
