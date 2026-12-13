@@ -17,6 +17,8 @@ Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't ha
 
 ## Getting Started
 
+![The NT8 Automater window after a successful run](docs/images/main-window.png)
+
 1. Download `nt8-autologin-win-x64-self-contained.zip` from the [latest release](../../releases/latest).
 2. Extract it to a folder that will stay put, such as `Documents\NT8 Automater`.
 3. Double-click `NT8Automater.exe`. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
@@ -49,6 +51,10 @@ While it works, the window minimizes itself so it doesn't get in NinjaTrader's w
 
 It doesn't change your NinjaTrader settings, connect to data sources for you, or turn strategies off.
 
+Which strategies to turn on is chosen from the ones NinjaTrader has saved, so NinjaTrader doesn't need to be running to pick them:
+
+![Choosing which strategies to turn on](docs/images/strategy-picker.png)
+
 ## Remote alerts
 
 Windows notifications only help if someone is looking at the screen. To hear about runs on a VPS or an unattended PC, click **Set up...** next to **Remote alerts** and choose where to send them:
@@ -56,6 +62,8 @@ Windows notifications only help if someone is looking at the screen. To hear abo
 * **ntfy phone app** (easiest, free, no account): install the ntfy app on your phone, tap **+**, and subscribe to the topic NT8 Automater shows you. Keep the topic private; anyone who knows it can read your alerts.
 * **A Discord channel**: in Discord, open your server's settings → **Integrations** → **Webhooks** → **New Webhook**, pick a channel, click **Copy Webhook URL**, and paste it in.
 * **Custom webhook** (advanced): NT8 Automater sends a JSON POST with `app`, `event` (`success`, `failed`, `stopped` or `test`), `title`, `message`, `machine`, `exitCode` and `time`.
+
+![Setting up remote alerts with the ntfy phone app](docs/images/remote-alerts.png)
 
 Choose whether to be alerted only when something goes wrong, or after every run, and use **Send test alert** to check it works. Alerts include this computer's name, so you can tell several machines apart, but never your NinjaTrader login.
 
