@@ -50,12 +50,14 @@ public static class EnvironmentSettings
 
         // Without saved settings this is a v1-style setup, which turned on every strategy.
         HashSet<StrategyKey>? chosen = null;
-        if (AppSettings.Exists && saved.Strategies == StrategySelection.Chosen)
+        if (AppSettings.Exists && saved.Strategies == StrategySelection.None)
+            chosen = []; // empty: log in only
+        else if (AppSettings.Exists && saved.Strategies == StrategySelection.Chosen)
         {
             if (saved.ChosenStrategies.Count == 0)
                 throw new AutomationException(
                     "No strategies have been chosen to turn on.",
-                    "Open NT8 Automater, click Choose... next to \"Strategies to turn on\", and click Save.");
+                    "Open NT8 Automater, tick them under \"Active Strategies\" (or choose \"None\" to only log in), and click Save.");
             chosen = saved.ChosenStrategies.ToHashSet();
         }
 

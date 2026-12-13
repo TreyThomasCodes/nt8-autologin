@@ -161,6 +161,13 @@ public static class NinjaTraderAutomator
             Log.Warn("Couldn't maximize the Control Center window. If enabling strategies fails, maximize it manually and try again.");
         }
 
+        // The user chose "None": NinjaTrader is started and logged in, nothing more.
+        if (o.ChosenStrategies is { Count: 0 })
+        {
+            Log.Info("Logged in. Active Strategies is set to None, so none were turned on.");
+            return "Logged in. Active Strategies is set to None, so none were turned on.";
+        }
+
         // --- Phase 2: Wait for connection readiness ---
         Log.Info($"Logged in. Waiting {o.ConnectionDelaySeconds}s for connections and charts to load...");
         Sleep(TimeSpan.FromSeconds(o.ConnectionDelaySeconds), ct);
@@ -244,7 +251,7 @@ public static class NinjaTraderAutomator
                 $"{Plural(missing.Count, "chosen strategy isn't", "chosen strategies aren't")} in NinjaTrader's Strategies tab: " +
                 string.Join("; ", missing) + ". Nothing was turned on.",
                 "It may have been renamed or removed, or be in a workspace NinjaTrader didn't open. " +
-                "Click Choose... next to \"Strategies to turn on\" in NT8 Automater and update your choice.");
+                "Update your choice under \"Active Strategies\" in NT8 Automater and click Save.");
 
         // NinjaTrader greys out the Enabled checkboxes until it's connected to a data source, which can
         // take a while after login (e.g. right after a VPS boots). Wait for that instead of failing.

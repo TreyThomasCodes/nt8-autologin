@@ -1,0 +1,50 @@
+<!--
+SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+
+SPDX-License-Identifier: MPL-2.0
+-->
+<UserControl x:Class="TreyThomasCodes.Nt8Automater.StrategiesPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The radios sit in different panels, so they need a GroupName to be one group. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <RadioButton x:Name="AllRadio" GroupName="StrategySelection" Grid.Row="0" Margin="0,0,0,6"
+                     Content="All strategies in NinjaTrader's Strategies tab" />
+        <RadioButton x:Name="NoneRadio" GroupName="StrategySelection" Grid.Row="1" Margin="0,0,0,6"
+                     Content="None: only start NinjaTrader and log in" />
+        <DockPanel Grid.Row="2" Margin="0,0,0,6">
+            <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" Padding="10,2" MinWidth="0"
+                    ToolTip="Read the list of strategies from NinjaTrader again." Click="RefreshButton_Click" />
+            <RadioButton x:Name="ChosenRadio" GroupName="StrategySelection" VerticalAlignment="Center" Content="Only the strategies I tick:" />
+        </DockPanel>
+
+        <Border Grid.Row="3" BorderBrush="#CCC" BorderThickness="1" Background="White"
+                IsEnabled="{Binding IsChecked, ElementName=ChosenRadio}">
+            <ListBox x:Name="StrategyList" BorderThickness="0" Padding="4"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Focusable" Value="False" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,2">
+                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                        </CheckBox>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <TextBlock x:Name="StatusText" Grid.Row="4" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#666" FontSize="12" />
+    </Grid>
+</UserControl>

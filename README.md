@@ -30,13 +30,13 @@ Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't ha
      If this doesn't match how NinjaTrader is set up, the tool stops instead of guessing.
    * **NinjaTrader location**: usually already correct. Use **Browse...** if NinjaTrader is installed somewhere else.
    * **Wait after login**: how long to let connections and charts load before turning strategies on. Increase this if strategies fail to enable.
-   * **Strategies to turn on**: click **Choose...** and tick the strategies NT8 Automater should turn on. The list comes from the strategies NinjaTrader has saved, so set them up in NinjaTrader's Strategies tab first. Strategies you don't tick are left as they are. You can also choose **All strategies**.
+   * **Active Strategies**: on the right of the window, tick the strategies NT8 Automater should turn on. The list comes from the strategies NinjaTrader has saved, so set them up in NinjaTrader's Strategies tab first (click **Refresh** after adding one while the window is open). Strategies you don't tick are left as they are. You can also choose **All strategies**, or **None** to only start NinjaTrader and log in.
    * **Remote alerts**: optional. Click **Set up...** to get a message on your phone or elsewhere when a run finishes; see [Remote alerts](#remote-alerts).
    * **Run automatically when I sign in to Windows**: tick this to have everything happen by itself each time you sign in.
 4. Close NinjaTrader if it's open. The tool needs to start NinjaTrader itself.
 5. Click **Save and run now**.
 
-While it works, the window minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done. When it finishes, a Windows notification tells you how it went. If something went wrong, the window comes back and says what to try. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run; click the notification to keep it open.
+It counts down for five seconds (click **Stop** to cancel), then minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done: it uses them in NinjaTrader. When it finishes, a Windows notification tells you how it went. If something went wrong, the window comes back and says what to try. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run; click the notification to keep it open.
 
 ### Updates
 
@@ -55,8 +55,6 @@ When you open the window and a new version is out, a banner offers it: click **W
 It doesn't change your NinjaTrader settings, connect to data sources for you, or turn strategies off.
 
 Which strategies to turn on is chosen from the ones NinjaTrader has saved, so NinjaTrader doesn't need to be running to pick them:
-
-![Choosing which strategies to turn on](docs/images/strategy-picker.png)
 
 ## Remote alerts
 
@@ -88,7 +86,7 @@ Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20
 * **"NinjaTrader isn't connected to a data source".** NinjaTrader won't let strategies be turned on until it's connected. In multi-provider mode, connecting is up to you: turn on **Connect on start-up** in your connection's settings. In Live trading or Simulation mode, NinjaTrader's own connection didn't come up; check your internet connection and NinjaTrader's Log tab.
 * **"NinjaTrader's order confirmation is turned on".** With NinjaTrader's order confirmation on, turning on a strategy brings up a message about it, and NT8 Automater never answers NinjaTrader's messages for you. To run unattended, turn it off in NinjaTrader: **Control Center > Tools > Settings > Trading > Confirm order placement**. It only affects orders you place by hand; strategy orders are never confirmed either way.
 * **"NinjaTrader is showing a message (or window) that needs your answer".** NinjaTrader showed something during the run, such as an exchange agreement to accept. NT8 Automater stops without pressing anything in it, because the decision is yours. Answer it in NinjaTrader, then turn on any strategies that are still off.
-* **"Chosen strategy isn't in NinjaTrader's Strategies tab".** A strategy you chose has been renamed or removed, or is in a workspace NinjaTrader didn't open. Nothing is turned on in that case. Click **Choose...** and update your choice.
+* **"Chosen strategy isn't in NinjaTrader's Strategies tab".** A strategy you chose has been renamed or removed, or is in a workspace NinjaTrader didn't open. Nothing is turned on in that case. Update your choice under **Active Strategies** and click **Save**.
 * **Some strategies "could not be enabled".** Turn them on by hand in the Strategies tab; NinjaTrader's Log tab may say why. Increasing **Wait after login** can help.
 * **It fails when the screen is locked or I'm connected by Remote Desktop.** Turning strategies on needs an unlocked screen that Windows is actually drawing. See [Running on a VPS](#running-on-a-vps).
 
@@ -130,7 +128,7 @@ From `cmd`, use `start /wait NT8Automater.exe --headless` so the prompt waits fo
 
 v1 was configured only with the environment variables above. The first time you open v2, it offers to move them:
 
-* Your username and password go into Windows Credential Manager, and the other settings into v2's own settings. **Strategies to turn on** is set to **All strategies**, as in v1; click **Choose...** to pick specific ones.
+* Your username and password go into Windows Credential Manager, and the other settings into v2's own settings. **Active Strategies** is set to **All strategies**, as in v1; choose **Only the strategies I tick** to pick specific ones.
 * The old variables are removed from your Windows account. Variables set for all users, or set by a script or scheduled task, can't be removed automatically. You'll be told which ones are left and where they are, because `NT8A_PASS` keeps your password in plain text.
 * If v1 was started automatically (a shortcut or script in your Startup folder, or a scheduled task), v2 offers to switch to its own **Run automatically when I sign in to Windows** setting. Startup-folder shortcuts are removed for you. Scripts and scheduled tasks are left for you to remove, or change a task to use `--headless` to keep using it.
 

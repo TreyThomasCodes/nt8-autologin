@@ -29,8 +29,6 @@ public partial class MainWindow : Window
 
     readonly ObservableCollection<LogLine> _lines = [];
     readonly bool _autorun;
-    StrategySelection _strategySelection;
-    List<StrategyKey> _chosenStrategies = [];
     AlertSettings _alerts = new();
     CancellationTokenSource? _cts;
     DispatcherTimer? _closeTimer;
@@ -286,9 +284,9 @@ public partial class MainWindow : Window
         }
 
         // v1 turned on every strategy; keep that for v1 setups so their first v2 run doesn't turn nothing on.
-        _strategySelection = firstRun && EnvironmentSettings.AnyV1VariableSet ? StrategySelection.All : settings.Strategies;
-        _chosenStrategies = settings.ChosenStrategies;
-        UpdateStrategiesSummary();
+        var selection = firstRun && EnvironmentSettings.AnyV1VariableSet ? StrategySelection.All : settings.Strategies;
+        // Automatic runs don't read NinjaTrader's database while the window opens, so the boot path stays as short as it was.
+        Strategies.Load(selection, settings.ChosenStrategies, readNinjaTrader: !_autorun);
         _alerts = settings.Alerts;
         UpdateAlertsSummary();
 
@@ -302,17 +300,8 @@ public partial class MainWindow : Window
         !string.IsNullOrWhiteSpace(UserBox.Text)
         && PassBox.Password.Length > 0
         && File.Exists(PathBox.Text.Trim())
-        && int.TryParse(DelayBox.Text.Trim(), out _)
-        && (_strategySelection == StrategySelection.All || _chosenStrategies.Count > 0);
+        && int.TryParse(DelayBox.Text.Trim(), out _);
 
-    void UpdateStrategiesSummary() =>
-        StrategiesSummary.Text = _strategySelection switch
-        {
-            StrategySelection.All => "All strategies",
-            _ when _chosenStrategies.Count == 0 => "None chosen",
-            _ when _chosenStrategies.Count == 1 => _chosenStrategies[0].ToString(),
-            _ => $"{_chosenStrategies.Count} strategies chosen",
-        };
 
     void UpdateAlertsSummary()
     {
@@ -338,15 +327,6 @@ public partial class MainWindow : Window
         UpdateAlertsSummary();
     }
 
-    void ChooseStrategiesButton_Click(object sender, RoutedEventArgs e)
-    {
-        var picker = new StrategyPickerWindow(_strategySelection, _chosenStrategies) { Owner = this };
-        if (picker.ShowDialog() != true)
-            return;
-        _strategySelection = picker.Selection;
-        _chosenStrategies = picker.Chosen;
-        UpdateStrategiesSummary();
-    }
 
     /// <summary>Validates the form, saves it, and returns the options to run with; null (after telling the user why) if invalid.</summary>
     AutomationOptions? SaveForm()
@@ -364,8 +344,10 @@ public partial class MainWindow : Window
             return Invalid("NinjaTrader wasn't found at that location. Click Browse... to find NinjaTrader.exe.", PathBox);
         if (!int.TryParse(DelayBox.Text.Trim(), out var delay) || delay is < 0 or > AppSettings.MaxConnectionDelaySeconds)
             return Invalid($"\"Wait after login\" must be a whole number of seconds from 0 to {AppSettings.MaxConnectionDelaySeconds}.", DelayBox);
-        if (_strategySelection == StrategySelection.Chosen && _chosenStrategies.Count == 0)
-            return Invalid("Choose which strategies to turn on: click Choose... next to \"Strategies to turn on\".", ChooseStrategiesButton);
+        var selection = Strategies.Selection;
+        var chosen = Strategies.Chosen;
+        if (selection == StrategySelection.Chosen && chosen.Count == 0)
+            return Invalid("Tick at least one strategy under \"Active Strategies\". To only start NinjaTrader and log in, choose \"None\".", Strategies);
 
         try
         {
@@ -373,8 +355,8 @@ public partial class MainWindow : Window
             settings.NinjaTraderPath = path;
             settings.Mode = mode;
             settings.ConnectionDelaySeconds = delay;
-            settings.Strategies = _strategySelection;
-            settings.ChosenStrategies = _chosenStrategies;
+            settings.Strategies = selection;
+            settings.ChosenStrategies = chosen;
             settings.Alerts = _alerts;
             settings.Save();
             CredentialStore.Write(new NinjaTraderCredentials(user, pass));
@@ -389,7 +371,12 @@ public partial class MainWindow : Window
         }
 
         return new AutomationOptions(path, user, pass, mode, delay,
-            _strategySelection == StrategySelection.Chosen ? _chosenStrategies.ToHashSet() : null);
+            selection switch
+            {
+                StrategySelection.Chosen => chosen.ToHashSet(),
+                StrategySelection.None => [], // empty: log in only
+                _ => null,
+            });
     }
 
     AutomationOptions? Invalid(string message, Control field)
@@ -401,6 +388,28 @@ public partial class MainWindow : Window
 
     // ---------- Running ----------
 
+    const int StartCountdownSeconds = 5;
+
+    /// <summary>A few seconds' notice before a run takes over the keyboard and mouse. False if stopped meanwhile.</summary>
+    async Task<bool> CountDownToStartAsync(CancellationToken ct)
+    {
+        _lines.Add(new LogLine(
+            "Please don't use the mouse or keyboard until NT8 Automater has finished: it uses them in NinjaTrader.", HintBrush));
+        try
+        {
+            for (var left = StartCountdownSeconds; left > 0; left--)
+            {
+                StatusText.Text = $"Starting in {left}... (click Stop to cancel)";
+                await Task.Delay(TimeSpan.FromSeconds(1), ct);
+            }
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
     async Task StartRunAsync(bool closeWhenDone)
     {
         var options = SaveForm();
@@ -410,13 +419,24 @@ public partial class MainWindow : Window
         StopCloseCountdown();
         _lines.Clear();
         SetRunning(true);
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+
+        // Someone just clicked "Save and run now": warn them, while they can still see this window, that the
+        // run needs the keyboard and mouse. Automatic runs (closeWhenDone) have nobody at the keyboard.
+        if (!closeWhenDone && !await CountDownToStartAsync(token))
+        {
+            _cts.Dispose();
+            _cts = null;
+            SetRunning(false);
+            StatusText.Text = "Stopped before starting.";
+            return;
+        }
         StatusText.Text = "Working...";
 
         // Get out of the way: the automation clicks inside NinjaTrader and must not hit this window.
         WindowState = WindowState.Minimized;
 
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
         var outcome = await Task.Run(() => AutomationRunner.Execute(() => options, token));
         _cts.Dispose();
         _cts = null;
@@ -456,6 +476,7 @@ public partial class MainWindow : Window
     void SetRunning(bool running)
     {
         SettingsGroup.IsEnabled = !running;
+        StrategiesGroup.IsEnabled = !running;
         RunButton.IsEnabled = !running && !_updating;
         SaveButton.IsEnabled = !running && !_updating;
         StopButton.IsEnabled = running;

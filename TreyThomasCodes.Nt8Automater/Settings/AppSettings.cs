@@ -33,8 +33,11 @@ public enum StrategySelection
     /// <summary>Turn on every strategy in NinjaTrader's Strategies tab (v1 behaviour).</summary>
     All,
 
-    /// <summary>Turn on only <see cref="AppSettings.ChosenStrategies"/>; leave everything else off.</summary>
+    /// <summary>Turn on only <see cref="AppSettings.ChosenStrategies"/>; leave the others as they are.</summary>
     Chosen,
+
+    /// <summary>Turn on none: only start NinjaTrader and log in.</summary>
+    None,
 }
 
 /// <summary>
