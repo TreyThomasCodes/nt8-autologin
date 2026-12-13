@@ -182,7 +182,7 @@ If this doesn't match how NinjaTrader is set up, the run stops instead of guessi
                 <TextBlock Text="Updates:" VerticalAlignment="Center" Foreground="#888" FontSize="12" Margin="0,0,6,0" />
                 <ComboBox x:Name="ChannelBox" FontSize="12" Padding="6,2" SelectionChanged="ChannelBox_SelectionChanged">
                     <ComboBoxItem Content="Stable" />
-                    <ComboBoxItem Content="Beta (early, may have problems)" />
+                    <ComboBoxItem Content="Beta" />
                 </ComboBox>
             </StackPanel>
         </StackPanel>
