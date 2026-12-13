@@ -83,7 +83,8 @@ Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20
 * **"NinjaTrader is already running".** Close NinjaTrader completely and run again.
 * **"NinjaTrader didn't ask whether to use Live Trading or Simulation" / "NinjaTrader is asking whether to use Live Trading or Simulation".** **Trading mode** doesn't match NinjaTrader's multi-provider setting. Choose **Multi-provider mode** if you've turned it on in NinjaTrader's options, otherwise choose **Live trading** or **Simulation**.
 * **"NinjaTrader isn't connected to a data source".** NinjaTrader won't let strategies be turned on until it's connected. In multi-provider mode, connecting is up to you: turn on **Connect on start-up** in your connection's settings. In Live trading or Simulation mode, NinjaTrader's own connection didn't come up; check your internet connection and NinjaTrader's Log tab.
-* **"NinjaTrader is asking a question that this tool can't answer for you".** NinjaTrader showed a message with more than one choice while strategies were being turned on. Answer it in NinjaTrader, then check your strategies. (Messages with just an OK button are closed automatically and written to the log.)
+* **"NinjaTrader's order confirmation is turned on".** With NinjaTrader's order confirmation on, turning on a strategy brings up a message about it, and NT8 Automater never answers NinjaTrader's messages for you. To run unattended, turn it off in NinjaTrader: **Control Center > Tools > Settings > Trading > Confirm order placement**. It only affects orders you place by hand; strategy orders are never confirmed either way.
+* **"NinjaTrader is showing a message (or window) that needs your answer".** NinjaTrader showed something during the run, such as an exchange agreement to accept. NT8 Automater stops without pressing anything in it, because the decision is yours. Answer it in NinjaTrader, then turn on any strategies that are still off.
 * **"Chosen strategy isn't in NinjaTrader's Strategies tab".** A strategy you chose has been renamed or removed, or is in a workspace NinjaTrader didn't open. Nothing is turned on in that case. Click **Choose...** and update your choice.
 * **Some strategies "could not be enabled".** Turn them on by hand in the Strategies tab; NinjaTrader's Log tab may say why. Increasing **Wait after login** can help.
 * **It fails when the screen is locked or I'm connected by Remote Desktop.** Turning strategies on needs an unlocked screen that Windows is actually drawing. See [Running on a VPS](#running-on-a-vps).
@@ -93,8 +94,9 @@ Each run writes a log file to `%LOCALAPPDATA%\NT8Automater\logs\` (the newest 20
 To have NinjaTrader start by itself whenever the VPS restarts:
 
 1. Set up Windows to sign in automatically as your trading user. Use Microsoft's [Autologon](https://learn.microsoft.com/sysinternals/downloads/autologon) tool, which stores the password encrypted; avoid registry methods that store it in plain text.
-2. Sign in as that user, open NT8 Automater, fill in your settings, tick **Run automatically when I sign in to Windows**, and click **Save and run now** to test it.
-3. Restart the VPS to check that it all happens without you.
+2. In NinjaTrader, turn off **Confirm order placement** (Control Center > Tools > Settings > Trading), and answer any agreements or messages NinjaTrader shows after login. NT8 Automater stops at any NinjaTrader message rather than answer it for you.
+3. Sign in as that user, open NT8 Automater, fill in your settings, tick **Run automatically when I sign in to Windows**, and click **Save and run now** to test it.
+4. Restart the VPS to check that it all happens without you.
 
 While NT8 Automater is running, keep these in mind:
 

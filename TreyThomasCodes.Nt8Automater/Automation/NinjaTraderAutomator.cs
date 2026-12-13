@@ -200,7 +200,7 @@ public static class NinjaTraderAutomator
         Log.Info($"Found {Plural(rows.Length, "strategy", "strategies")}.");
 
         // First pass: which strategies still need turning on.
-        HandleNinjaTraderMessages(ccWindow, desktop);
+        StopIfNinjaTraderNeedsAnswer(ccWindow, desktop);
         int enabled = 0, alreadyEnabled = 0, failed = 0, notConnected = 0, leftOff = 0;
         var pending = new List<(AutomationElement Row, CheckBox Box, string Name)>();
         var found = new HashSet<StrategyKey>();
@@ -258,7 +258,7 @@ public static class NinjaTraderAutomator
         foreach (var (row, cb, strategyName) in pending)
         {
             ct.ThrowIfCancellationRequested();
-            HandleNinjaTraderMessages(ccWindow, desktop);
+            StopIfNinjaTraderNeedsAnswer(ccWindow, desktop);
 
             if (!IsCheckboxUsable(cb))
             {
@@ -357,7 +357,7 @@ public static class NinjaTraderAutomator
         if (!enabled && !IsStrategyEnabled(row, cb))
         {
             // A NinjaTrader dialog that just opened is the usual reason the Space key couldn't work; never click past one.
-            HandleNinjaTraderMessages(controlCenter, desktop);
+            StopIfNinjaTraderNeedsAnswer(controlCenter, desktop);
             method = "mouse click";
             Log.FileOnly($"  {strategyName}: falling back to a mouse click.");
             cb.Click();
@@ -391,14 +391,14 @@ public static class NinjaTraderAutomator
         }
     }
 
-    /// <summary>Waits for NinjaTrader to report the strategy enabled, dismissing any notice it shows meanwhile.</summary>
+    /// <summary>Waits for NinjaTrader to report the strategy enabled; stops if it shows a message instead.</summary>
     static bool ConfirmEnabled(AutomationElement row, CheckBox cb, AutomationElement controlCenter, AutomationElement desktop)
     {
         var enabled = WaitUntil(() => IsStrategyEnabled(row, cb), TimeSpan.FromSeconds(3));
 
-        // NinjaTrader may show a notice after enabling (e.g. about order confirmation). It blocks the
-        // Control Center, so deal with it before moving on.
-        HandleNinjaTraderMessages(controlCenter, desktop);
+        // NinjaTrader may show a message after enabling (e.g. about order confirmation). It blocks the
+        // Control Center and is the user's to answer, so stop rather than carry on underneath it.
+        StopIfNinjaTraderNeedsAnswer(controlCenter, desktop);
 
         return enabled || WaitUntil(() => IsStrategyEnabled(row, cb), TimeSpan.FromSeconds(2));
     }
@@ -449,41 +449,38 @@ public static class NinjaTraderAutomator
     }
 
     /// <summary>
-    /// Dismisses NinjaTrader notices that only have an OK button, logging what they said. Anything that asks
-    /// a question (more than one choice) is left for the user, and the run stops rather than guessing.
+    /// Stops the run if NinjaTrader is showing any dialog. The tool never presses anything in one, not even an
+    /// OK-only notice: a single OK can still mean "I acknowledge" or "I agree", and that's the user's decision.
     /// </summary>
-    static void HandleNinjaTraderMessages(AutomationElement controlCenter, AutomationElement desktop)
+    static void StopIfNinjaTraderNeedsAnswer(AutomationElement controlCenter, AutomationElement desktop)
     {
-        for (var i = 0; i < 5; i++)
+        var box = TryFind(() => controlCenter.FindFirstDescendant(cf => cf.ByAutomationId("NTMessageBox")))
+                  ?? TryFind(() => desktop.FindFirstChild(cf => cf.ByAutomationId("NTMessageBox")));
+        if (box is null)
         {
-            var box = TryFind(() => controlCenter.FindFirstDescendant(cf => cf.ByAutomationId("NTMessageBox")))
-                      ?? TryFind(() => desktop.FindFirstChild(cf => cf.ByAutomationId("NTMessageBox")));
-            if (box is null)
-            {
-                StopIfBlockedByOtherWindow(controlCenter, desktop);
-                return;
-            }
-
-            var title = box.Name;
-            var text = TryFind(() => box.FindFirstDescendant(cf => cf.ByAutomationId("txtScrollBar")))?.Name ?? "";
-            var choices = box.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
-                .Where(b => b.Properties.AutomationId.ValueOrDefault is { } id && id.StartsWith("NTMessageBox", StringComparison.Ordinal))
-                .ToArray();
-
-            if (choices.Length == 1 && choices[0].AutomationId == "NTMessageBoxOKButton")
-            {
-                Log.Info($"  NinjaTrader said ({title}): {text}");
-                choices[0].Patterns.Invoke.Pattern.Invoke();
-                WaitUntil(() => !IsAlive(box), TimeSpan.FromSeconds(2));
-                continue;
-            }
-
-            throw new AutomationException(
-                $"NinjaTrader is asking a question that this tool can't answer for you: \"{title}: {text}\"",
-                "Answer it in NinjaTrader, then check that your strategies are enabled.");
+            StopIfBlockedByOtherWindow(controlCenter, desktop);
+            return;
         }
-    }
 
+        var title = box.Name?.Trim() ?? "";
+        var text = TryFind(() => box.FindFirstDescendant(cf => cf.ByAutomationId("txtScrollBar")))?.Name?.Trim() ?? "";
+        Log.FileOnly($"Blocking NinjaTrader message \"{title}\": {text}");
+
+        // Shown when a strategy is turned on while NinjaTrader's "Confirm order placement" setting is on.
+        if (title.Equals("Order Confirmation", StringComparison.OrdinalIgnoreCase))
+            throw new AutomationException(
+                "NinjaTrader's order confirmation is turned on, so it asked you to acknowledge that strategy orders are sent " +
+                "without confirmation. NT8 Automater stopped without answering it.",
+                "To let strategies turn on unattended, turn off order confirmation in NinjaTrader: Control Center > Tools > " +
+                "Settings > Trading > \"Confirm order placement\". It only affects orders you place by hand; strategy orders " +
+                "never ask. For now, answer the message in NinjaTrader and turn on any strategies that are still off.");
+
+        throw new AutomationException(
+            $"NinjaTrader is showing a message that needs your answer: \"{title}" + (text.Length > 0 ? $": {text}\"" : "\"") +
+            ". NT8 Automater stopped without answering it.",
+            "Read it and answer it yourself in NinjaTrader (this tool never answers NinjaTrader's messages for you). " +
+            "Then turn on any strategies that are still off, or close NinjaTrader and run this again.");
+    }
     /// <summary>
     /// Stops the run if NinjaTrader shows any other modal window, e.g. "Action Required" asking to accept an
     /// exchange data agreement. Those are the user's decision (sometimes a legal one): never press anything in them.
@@ -512,19 +509,13 @@ public static class NinjaTraderAutomator
         throw new AutomationException(
             $"NinjaTrader is showing a window that needs your answer: \"{title}" + (firstLine is null ? "\"" : $": {firstLine}\"") +
             ". NT8 Automater stopped without answering it.",
-            "Read it and answer it yourself in NinjaTrader (this tool never accepts agreements or answers questions for you). " +
+            "Read it and answer it yourself in NinjaTrader (this tool never accepts agreements or answers NinjaTrader's messages for you). " +
             "Then turn on any strategies that are still off, or close NinjaTrader and run this again.");
     }
 
     static bool IsModal(AutomationElement window)
     {
         try { return window.Patterns.Window.TryGetPattern(out var p) && p.IsModal.Value; }
-        catch { return false; }
-    }
-
-    static bool IsAlive(AutomationElement element)
-    {
-        try { _ = element.Properties.ProcessId.Value; return !element.IsOffscreen; }
         catch { return false; }
     }
 
