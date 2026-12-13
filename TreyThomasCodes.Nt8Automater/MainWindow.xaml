@@ -51,7 +51,7 @@ If this doesn't match how NinjaTrader is set up, the run stops instead of guessi
     </Window.Resources>
 
     <Grid Margin="20">
-        <!-- Settings on the left, strategies on the right; progress and the action bar across the window below. -->
+        <!-- Settings with progress below on the left; strategies on the right, as tall as both; the action bar across the bottom. -->
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="620" />
             <ColumnDefinition Width="*" MinWidth="240" />
@@ -146,12 +146,12 @@ If this doesn't match how NinjaTrader is set up, the run stops instead of guessi
             </Grid>
         </GroupBox>
 
-        <GroupBox x:Name="StrategiesGroup" Grid.Row="1" Grid.Column="1" Header="Active Strategies"
+        <GroupBox x:Name="StrategiesGroup" Grid.Row="1" Grid.RowSpan="2" Grid.Column="1" Header="Active Strategies"
                   Padding="12,10" Margin="16,0,0,0">
             <local:StrategiesPanel x:Name="Strategies" />
         </GroupBox>
 
-        <Border Grid.Row="2" Grid.ColumnSpan="2" Margin="0,16,0,0" BorderBrush="#CCC" BorderThickness="1" Background="White">
+        <Border Grid.Row="2" Grid.Column="0" Margin="0,16,0,0" BorderBrush="#CCC" BorderThickness="1" Background="White">
             <ListBox x:Name="LogList" BorderThickness="0" Padding="4"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>

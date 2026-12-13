@@ -13,10 +13,14 @@ namespace TreyThomasCodes.Nt8Automater;
 /// <summary>Choosing which strategies a run turns on, from NinjaTrader's saved strategies.</summary>
 public partial class StrategiesPanel : UserControl
 {
-    public sealed class StrategyItem(StrategyKey key, string label, bool isChecked)
+    public sealed class StrategyItem(StrategyKey key, string detail, bool isChecked, bool isMissing = false)
     {
         public StrategyKey Key { get; } = key;
-        public string Label { get; } = label;
+        public string Title => Key.ToString();
+        /// <summary>Second line, e.g. "workspace: Test"; empty for none.</summary>
+        public string Detail { get; } = detail;
+        public bool IsMissing { get; } = isMissing;
+        public string ToolTip => Detail.Length > 0 ? $"{Title}\n{Detail}" : Title;
         public bool IsChecked { get; set; } = isChecked;
     }
 
@@ -45,7 +49,7 @@ public partial class StrategiesPanel : UserControl
             Fill(chosen);
         else
         {
-            _items = chosen.Select(k => new StrategyItem(k, k.ToString(), isChecked: true)).ToList();
+            _items = chosen.Select(k => new StrategyItem(k, "", isChecked: true)).ToList();
             StrategyList.ItemsSource = _items;
             StatusText.Text = "Click Refresh to see all of NinjaTrader's strategies.";
         }
@@ -76,15 +80,17 @@ public partial class StrategiesPanel : UserControl
         foreach (var group in saved.GroupBy(s => s.Key))
         {
             var workspaces = string.Join(", ", group.Select(s => s.Workspace).Where(w => w.Length > 0).Distinct());
-            var label = group.Key.ToString()
-                        + (group.Count() > 1 ? $" (×{group.Count()})" : "")
-                        + (workspaces.Length > 0 ? $"  [workspace: {workspaces}]" : "");
-            items.Add(new StrategyItem(group.Key, label, chosenSet.Contains(group.Key)));
+            var notes = new List<string>();
+            if (workspaces.Length > 0)
+                notes.Add($"workspace: {workspaces}");
+            if (group.Count() > 1)
+                notes.Add($"{group.Count()} copies, all turned on together");
+            items.Add(new StrategyItem(group.Key, string.Join(" · ", notes), chosenSet.Contains(group.Key)));
         }
 
         // Keep chosen strategies NinjaTrader no longer has, so the user can see and untick them.
         foreach (var key in chosen.Where(k => items.All(i => i.Key != k)))
-            items.Add(new StrategyItem(key, $"{key}  (not found in NinjaTrader)", isChecked: true));
+            items.Add(new StrategyItem(key, "not found in NinjaTrader", isChecked: true, isMissing: true));
 
         _items = items;
         StrategyList.ItemsSource = _items;

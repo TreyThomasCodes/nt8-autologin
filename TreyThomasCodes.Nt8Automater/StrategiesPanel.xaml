@@ -36,10 +36,24 @@ SPDX-License-Identifier: MPL-2.0
                     </Style>
                 </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
+                    <!-- One line per strategy (cut off with "..." if too long, full text on hover), plus a small
+                         grey line for the workspace and any notes. -->
                     <DataTemplate>
-                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,2">
-                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,2" ToolTip="{Binding ToolTip}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="DetailText" Text="{Binding Detail}" FontSize="11" Foreground="#777"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
                         </CheckBox>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Detail}" Value="">
+                                <Setter TargetName="DetailText" Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                <Setter TargetName="DetailText" Property="Foreground" Value="#9A5B00" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
