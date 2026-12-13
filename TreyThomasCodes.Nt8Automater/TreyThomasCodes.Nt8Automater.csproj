@@ -4,7 +4,7 @@
     <OutputType>WinExe</OutputType>
     <!-- A Windows 10 SDK target is needed for Windows notifications (CommunityToolkit.WinUI.Notifications,
          whose desktop build requires 10.0.18362+). Runs on Windows 10 1903 and later. -->
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.18362.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -20,7 +20,15 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.WinUI.Notifications" Version="7.1.2" />
     <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.34" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Transitive packages pinned newer than our dependencies ask for: FlaUI.Core wants
+         System.Management 8.x (out of support with .NET 8), and the SQLite bundle wants an older
+         native SQLite. Drop these when FlaUI / Microsoft.Data.Sqlite catch up. -->
+    <PackageReference Include="System.Management" Version="11.0.1" />
+    <PackageReference Include="SQLite" Version="3.55.0" />
   </ItemGroup>
 
   <ItemGroup>

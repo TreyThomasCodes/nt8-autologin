@@ -25,7 +25,7 @@ dotnet run --project TreyThomasCodes.Nt8Automater               # window
 dotnet run --project TreyThomasCodes.Nt8Automater -- --headless # no window
 ```
 
-Targets `net8.0-windows10.0.19041.0` (minimum Windows 10 1903, required by the notifications package) with WPF. Requires Windows for both building and running (FlaUI uses Windows UI Automation). Do not enable `InvariantGlobalization`: WPF crashes at startup with it.
+Targets `net10.0-windows10.0.19041.0` (.NET 10 LTS; .NET 8 went out of support in November 2026) (minimum Windows 10 1903, required by the notifications package) with WPF. Requires Windows for both building and running (FlaUI uses Windows UI Automation). Do not enable `InvariantGlobalization`: WPF crashes at startup with it.
 
 ## Configuration
 
