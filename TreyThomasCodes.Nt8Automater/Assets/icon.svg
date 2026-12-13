@@ -1,0 +1,20 @@
+<!--
+SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+
+SPDX-License-Identifier: MPL-2.0
+
+NT8 Automater icon: an automation loop around a candlestick. Source for NT8Automater.ico.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C62839"/>
+      <stop offset="1" stop-color="#8E1424"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#tg)"/>
+  <path d="M 128 54 A 78 78 0 1 1 50 132" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
+  <polygon points="18,140 82,140 50,94" fill="#fff"/>
+  <line x1="128" y1="84" x2="128" y2="180" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+  <rect x="103" y="100" width="50" height="64" rx="6" fill="#fff"/>
+</svg>

@@ -19,6 +19,8 @@
     <Version>0.0.0-dev</Version>
     <!-- The app is English-only: don't ship translations of .NET's own messages (~17 MB). -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Drawn from Assets/icon.svg. Also used by the windows' title bars, shortcuts and notifications. -->
+    <ApplicationIcon>Assets\NT8Automater.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

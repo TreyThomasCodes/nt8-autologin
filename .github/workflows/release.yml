@@ -69,6 +69,7 @@ jobs:
           --packTitle "NT8 Automater"
           --packAuthors "Trey Thomas"
           --runtime win-x64
+          --icon TreyThomasCodes.Nt8Automater/Assets/NT8Automater.ico
           -o releases
 
       # Friendlier download names. Update checks only use releases.win.json and the .nupkg files.
