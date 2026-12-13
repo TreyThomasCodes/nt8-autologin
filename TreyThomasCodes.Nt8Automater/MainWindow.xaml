@@ -56,6 +56,7 @@ SPDX-License-Identifier: MPL-2.0
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="NinjaTrader username" Style="{StaticResource FieldLabel}" />
@@ -76,7 +77,7 @@ SPDX-License-Identifier: MPL-2.0
                         <ComboBoxItem Tag="MultiProvider" Content="Multi-provider mode (no Live/Simulation question)" />
                     </ComboBox>
                     <TextBlock Style="{StaticResource Help}"
-                               Text="Your answer to NinjaTrader's &quot;Live Trading or Simulation?&quot; question, which decides what it connects to. If multi-provider mode is on in NinjaTrader's options, it doesn't ask and connections are up to you." />
+                               Text="Your answer to NinjaTrader's &quot;Live Trading or Simulation?&quot; question. Choose Multi-provider mode if it's turned on in NinjaTrader's options." />
                 </StackPanel>
 
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="NinjaTrader location" Style="{StaticResource FieldLabel}" VerticalAlignment="Top" Margin="0,4,12,0" />
@@ -92,7 +93,7 @@ SPDX-License-Identifier: MPL-2.0
                         <TextBlock Text="seconds" VerticalAlignment="Center" Margin="8,0,0,0" />
                     </StackPanel>
                     <TextBlock Style="{StaticResource Help}"
-                               Text="Time for connections and charts to load before strategies are turned on. Increase this if strategies fail to enable." />
+                               Text="Time for connections and charts to load before strategies are turned on." />
                 </StackPanel>
 
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Strategies to turn on" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
@@ -101,7 +102,13 @@ SPDX-License-Identifier: MPL-2.0
                     <TextBlock x:Name="StrategiesSummary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
 
-                <CheckBox x:Name="StartupBox" Grid.Row="6" Grid.ColumnSpan="2" Margin="0,4,0,0"
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Remote alerts" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
+                <DockPanel Grid.Row="6" Grid.Column="1" Margin="0,0,0,8">
+                    <Button x:Name="AlertsButton" DockPanel.Dock="Right" Content="Set up..." Margin="8,0,0,0" Click="AlertsButton_Click" />
+                    <TextBlock x:Name="AlertsSummary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+
+                <CheckBox x:Name="StartupBox" Grid.Row="7" Grid.ColumnSpan="2" Margin="0,4,0,0"
                           Content="Run automatically when I sign in to Windows" />
             </Grid>
         </GroupBox>
@@ -113,7 +120,7 @@ SPDX-License-Identifier: MPL-2.0
                 <Button x:Name="StopButton" Content="Stop" Margin="8,0,0,0" IsEnabled="False" Click="StopButton_Click" />
             </StackPanel>
             <TextBlock Style="{StaticResource Help}" Margin="0,6,0,0"
-                       Text="This window minimizes while it works so it doesn't get in NinjaTrader's way. Please don't use the mouse or keyboard until it's done." />
+                       Text="This window minimizes while it works. Please don't use the mouse or keyboard until it's done." />
         </StackPanel>
 
         <Border Grid.Row="3" BorderBrush="#CCC" BorderThickness="1" Background="White">

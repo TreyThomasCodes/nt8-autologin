@@ -60,9 +60,12 @@ public static class AutomationRunner
             summary = "Something unexpected went wrong while controlling NinjaTrader.";
         }
 
+        var outcome = new RunOutcome(exitCode, summary);
+        AlertSender.AfterRun(outcome);
+
         if (exitCode == ExitCodes.Failed && Log.FilePath is not null)
             Log.Info($"Details were saved to: {Log.FilePath}. If you need help, send that file to whoever set up this tool for you.");
         Log.FileOnly($"Exit code {exitCode}");
-        return new RunOutcome(exitCode, summary);
+        return outcome;
     }
 }

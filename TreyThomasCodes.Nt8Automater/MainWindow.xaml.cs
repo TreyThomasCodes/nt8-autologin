@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     readonly bool _autorun;
     StrategySelection _strategySelection;
     List<StrategyKey> _chosenStrategies = [];
+    AlertSettings _alerts = new();
     CancellationTokenSource? _cts;
     DispatcherTimer? _closeTimer;
     int _closeIn;
@@ -229,6 +230,8 @@ public partial class MainWindow : Window
         _strategySelection = firstRun && EnvironmentSettings.AnyV1VariableSet ? StrategySelection.All : settings.Strategies;
         _chosenStrategies = settings.ChosenStrategies;
         UpdateStrategiesSummary();
+        _alerts = settings.Alerts;
+        UpdateAlertsSummary();
 
         ModeBox.SelectedItem = ModeBox.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == mode.ToString());
         PathBox.Text = path;
@@ -251,6 +254,30 @@ public partial class MainWindow : Window
             _ when _chosenStrategies.Count == 1 => _chosenStrategies[0].ToString(),
             _ => $"{_chosenStrategies.Count} strategies chosen",
         };
+
+    void UpdateAlertsSummary()
+    {
+        var where = _alerts.Service switch
+        {
+            AlertService.Ntfy => "ntfy phone app",
+            AlertService.Discord => "Discord",
+            AlertService.Webhook => "custom webhook",
+            _ => null,
+        };
+        var text = where is null ? "Off" : $"{where}, {(_alerts.OnlyProblems ? "when something goes wrong" : "after every run")}";
+        if (_alerts.CheckInUrl.Length > 0)
+            text += " · check-in on";
+        AlertsSummary.Text = text;
+    }
+
+    void AlertsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new AlertsWindow(_alerts) { Owner = this };
+        if (dialog.ShowDialog() != true)
+            return;
+        _alerts = dialog.Result;
+        UpdateAlertsSummary();
+    }
 
     void ChooseStrategiesButton_Click(object sender, RoutedEventArgs e)
     {
@@ -289,6 +316,7 @@ public partial class MainWindow : Window
             settings.ConnectionDelaySeconds = delay;
             settings.Strategies = _strategySelection;
             settings.ChosenStrategies = _chosenStrategies;
+            settings.Alerts = _alerts;
             settings.Save();
             CredentialStore.Write(new NinjaTraderCredentials(user, pass));
             WindowsStartup.SetEnabled(StartupBox.IsChecked == true);

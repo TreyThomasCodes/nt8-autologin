@@ -1,0 +1,92 @@
+<!--
+SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+
+SPDX-License-Identifier: MPL-2.0
+-->
+<Window x:Class="TreyThomasCodes.Nt8Automater.AlertsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Remote alerts"
+        Width="600" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="Segoe UI" FontSize="13"
+        Background="#FAFAFA">
+    <Window.Resources>
+        <Style x:Key="Help" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#666" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="4,3" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="16">
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,12"
+                   Text="Get a message on your phone or elsewhere when NT8 Automater runs, even if nobody is watching the screen (for example on a VPS)." />
+
+        <TextBlock Text="Send alerts to" FontWeight="SemiBold" />
+        <ComboBox x:Name="ServiceBox" Padding="6,4" Margin="0,4,0,8" SelectionChanged="ServiceBox_SelectionChanged">
+            <ComboBoxItem Tag="None" Content="Nowhere (alerts off)" />
+            <ComboBoxItem Tag="Ntfy" Content="ntfy phone app (free, no account)" />
+            <ComboBoxItem Tag="Discord" Content="A Discord channel" />
+            <ComboBoxItem Tag="Webhook" Content="Custom webhook (advanced)" />
+        </ComboBox>
+
+        <!-- ntfy -->
+        <StackPanel x:Name="NtfyPanel" Visibility="Collapsed">
+            <TextBlock TextWrapping="Wrap"
+                       Text="1. Install the free ntfy app on your phone (search for &quot;ntfy&quot; in your app store).&#10;2. In the app, tap + and subscribe to this topic:" />
+            <DockPanel Margin="0,6,0,0">
+                <Button DockPanel.Dock="Right" Content="Copy" Padding="14,4" Margin="8,0,0,0" Click="CopyTopic_Click" />
+                <TextBox x:Name="NtfyTopicBox" FontFamily="Consolas" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Help}"
+                       Text="Keep the topic private: anyone who knows it can read your alerts. It's made long and random for that reason." />
+            <DockPanel Margin="0,8,0,0">
+                <TextBlock DockPanel.Dock="Left" Text="Server" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#666" />
+                <TextBox x:Name="NtfyServerBox" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Help}" Text="Leave as it is unless you run your own ntfy server." />
+        </StackPanel>
+
+        <!-- Discord -->
+        <StackPanel x:Name="DiscordPanel" Visibility="Collapsed">
+            <TextBlock TextWrapping="Wrap"
+                       Text="In Discord, open your server's settings, then Integrations → Webhooks → New Webhook. Pick the channel, click Copy Webhook URL, and paste it here:" />
+            <TextBox x:Name="DiscordUrlBox" Margin="0,6,0,0" />
+            <TextBlock Style="{StaticResource Help}" Text="Keep it private: anyone with this address can post to the channel." />
+        </StackPanel>
+
+        <!-- Custom webhook -->
+        <StackPanel x:Name="WebhookPanel" Visibility="Collapsed">
+            <TextBlock TextWrapping="Wrap" Text="NT8 Automater sends a JSON POST to this address:" />
+            <TextBox x:Name="WebhookUrlBox" Margin="0,6,0,0" />
+            <TextBlock Style="{StaticResource Help}"
+                       Text="Fields: app, event (success, failed, stopped or test), title, message, machine, exitCode, time." />
+        </StackPanel>
+
+        <StackPanel x:Name="WhenPanel" Margin="0,12,0,0">
+            <TextBlock Text="When" FontWeight="SemiBold" />
+            <RadioButton x:Name="OnlyProblemsRadio" Margin="0,4,0,0" Content="Only when something goes wrong" />
+            <RadioButton x:Name="EveryRunRadio" Margin="0,4,0,0" Content="After every run" />
+        </StackPanel>
+
+        <Separator Margin="0,16,0,12" />
+
+        <TextBlock Text="Check-in address (optional)" FontWeight="SemiBold" />
+        <TextBox x:Name="CheckInBox" Margin="0,4,0,0" />
+        <TextBlock Style="{StaticResource Help}"
+                   Text="Opened after every successful run. Services such as healthchecks.io alert you when the check-in doesn't arrive on time, which also catches a VPS that never started." />
+
+        <TextBlock x:Name="StatusText" Margin="0,12,0,0" TextWrapping="Wrap" />
+
+        <DockPanel Margin="0,12,0,0" LastChildFill="False">
+            <Button x:Name="TestButton" DockPanel.Dock="Left" Content="Send test alert" Padding="14,6" Click="TestButton_Click" />
+            <Button DockPanel.Dock="Right" Content="Cancel" IsCancel="True" Padding="14,6" MinWidth="80" Margin="8,0,0,0" />
+            <Button DockPanel.Dock="Right" Content="OK" IsDefault="True" Padding="14,6" MinWidth="80" Click="OkButton_Click" />
+        </DockPanel>
+    </StackPanel>
+</Window>

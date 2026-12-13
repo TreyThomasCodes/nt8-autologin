@@ -70,6 +70,9 @@ public sealed class AppSettings
     /// <summary>The strategies to turn on when <see cref="Strategies"/> is <see cref="StrategySelection.Chosen"/>.</summary>
     public List<StrategyKey> ChosenStrategies { get; set; } = [];
 
+    /// <summary>Remote alerts and check-ins.</summary>
+    public AlertSettings Alerts { get; set; } = new();
+
     /// <summary>Set once the user has accepted moving a v1 (environment variable) setup; stops the offer reappearing.</summary>
     public bool V1MigrationDone { get; set; }
 

@@ -30,6 +30,7 @@ Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't ha
    * **NinjaTrader location**: usually already correct. Use **Browse...** if NinjaTrader is installed somewhere else.
    * **Wait after login**: how long to let connections and charts load before turning strategies on. Increase this if strategies fail to enable.
    * **Strategies to turn on**: click **Choose...** and tick the strategies NT8 Automater should turn on. The list comes from the strategies NinjaTrader has saved, so set them up in NinjaTrader's Strategies tab first. Strategies you don't tick are left as they are. You can also choose **All strategies**.
+   * **Remote alerts**: optional. Click **Set up...** to get a message on your phone or elsewhere when a run finishes; see [Remote alerts](#remote-alerts).
    * **Run automatically when I sign in to Windows**: tick this to have everything happen by itself each time you sign in.
 5. Close NinjaTrader if it's open. The tool needs to start NinjaTrader itself.
 6. Click **Save and run now**.
@@ -47,6 +48,25 @@ While it works, the window minimizes itself so it doesn't get in NinjaTrader's w
 7. Shows a Windows notification with the result.
 
 It doesn't change your NinjaTrader settings, connect to data sources for you, or turn strategies off.
+
+## Remote alerts
+
+Windows notifications only help if someone is looking at the screen. To hear about runs on a VPS or an unattended PC, click **Set up...** next to **Remote alerts** and choose where to send them:
+
+* **ntfy phone app** (easiest, free, no account): install the ntfy app on your phone, tap **+**, and subscribe to the topic NT8 Automater shows you. Keep the topic private; anyone who knows it can read your alerts.
+* **A Discord channel**: in Discord, open your server's settings → **Integrations** → **Webhooks** → **New Webhook**, pick a channel, click **Copy Webhook URL**, and paste it in.
+* **Custom webhook** (advanced): NT8 Automater sends a JSON POST with `app`, `event` (`success`, `failed`, `stopped` or `test`), `title`, `message`, `machine`, `exitCode` and `time`.
+
+Choose whether to be alerted only when something goes wrong, or after every run, and use **Send test alert** to check it works. Alerts include this computer's name, so you can tell several machines apart, but never your NinjaTrader login.
+
+### Check-ins: noticing when nothing runs at all
+
+Alerts can't tell you about a run that never happened, for example if the VPS doesn't start. For that, use a check-in service such as [healthchecks.io](https://healthchecks.io) (free for personal use):
+
+1. Create a check there that expects a ping, for example, once a day by your usual start time, and set up how it should alert you.
+2. Copy the check's ping address into **Check-in address**.
+
+NT8 Automater opens that address after every successful run. If it doesn't arrive in time, the service alerts you.
 
 ## Troubleshooting
 
