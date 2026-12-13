@@ -51,6 +51,10 @@ public partial class MainWindow : Window
             DesktopNotifier.ShowWindowRequested -= showWindow;
         };
 
+        VersionText.Text = AppUpdates.CurrentVersion is { } version ? $"Version {version}" : "Development build";
+        if (AppUpdates.JustUpdatedTo is { } updatedTo)
+            StatusText.Text = $"Updated to version {updatedTo}.";
+
         LoadForm();
         WindowsStartup.RefreshPathIfEnabled();
         Loaded += OnLoaded;
@@ -62,6 +66,8 @@ public partial class MainWindow : Window
         {
             // Only offered when someone is at the keyboard; never block an automatic run with a question.
             OfferV1Migration();
+            // Likewise updates: automatic runs never check, so an unattended start can't be held up or changed.
+            await ShowUpdateIfAvailableAsync();
             return;
         }
         if (!IsFormComplete())
@@ -70,6 +76,59 @@ public partial class MainWindow : Window
             return;
         }
         await StartRunAsync(closeWhenDone: true);
+    }
+
+    // ---------- Updates ----------
+
+    UpdateOffer? _updateOffer;
+    bool _updating;
+
+    async Task ShowUpdateIfAvailableAsync()
+    {
+        _updateOffer = await AppUpdates.CheckAsync();
+        if (_updateOffer is null)
+            return;
+
+        UpdateText.Text = _updateOffer is UpdateOffer.ReadyToApply
+            ? $"Version {_updateOffer.Version} is downloaded and ready to install."
+            : $"A new version of NT8 Automater ({_updateOffer.Version}) is available.";
+        UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    void WhatsNewButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateOffer is not null)
+            OpenInBrowser(AppUpdates.ReleasePage(_updateOffer.Version));
+    }
+
+    async void UpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateOffer is null || _cts is not null)
+            return;
+
+        _updating = true;
+        RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = false;
+        UpdateText.Text = "Downloading the update...";
+        try
+        {
+            // Closes this window and starts the new version once it's installed.
+            await AppUpdates.InstallAndRestartAsync(_updateOffer,
+                percent => Dispatcher.BeginInvoke(() => UpdateText.Text = $"Downloading the update... {percent}%"));
+        }
+        catch (Exception ex)
+        {
+            Log.FileOnly("Update failed: " + ex);
+            UpdateText.Text = "The update couldn't be installed. Check your internet connection and try again, " +
+                              "or download the latest version from the website (What's new).";
+            _updating = false;
+            RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = true;
+        }
+    }
+
+    static void OpenInBrowser(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.FileOnly($"Couldn't open {url}: {ex.Message}"); }
     }
 
     // ---------- Moving a v1 setup ----------
@@ -397,9 +456,11 @@ public partial class MainWindow : Window
     void SetRunning(bool running)
     {
         SettingsGroup.IsEnabled = !running;
-        RunButton.IsEnabled = !running;
-        SaveButton.IsEnabled = !running;
+        RunButton.IsEnabled = !running && !_updating;
+        SaveButton.IsEnabled = !running && !_updating;
         StopButton.IsEnabled = running;
+        // Installing an update restarts the app, so never during a run.
+        UpdateButton.IsEnabled = !running && !_updating;
     }
 
     void OnLogMessage(LogLevel level, string message)

@@ -35,11 +35,21 @@ SPDX-License-Identifier: MPL-2.0
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,16">
             <TextBlock Text="NT8 Automater" FontSize="22" FontWeight="SemiBold" />
+
             <TextBlock Text="Starts NinjaTrader 8, logs you in, and turns on your strategies." Foreground="#555" />
+            <Border x:Name="UpdateBanner" Visibility="Collapsed" Margin="0,12,0,0" Padding="12,8"
+                    Background="#EAF3FC" BorderBrush="#9CC3EA" BorderThickness="1" CornerRadius="3">
+                <DockPanel>
+                    <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Update now" Margin="8,0,0,0" Click="UpdateButton_Click" />
+                    <Button x:Name="WhatsNewButton" DockPanel.Dock="Right" Content="What's new" Margin="8,0,0,0" Click="WhatsNewButton_Click" />
+                    <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
         </StackPanel>
 
         <GroupBox x:Name="SettingsGroup" Grid.Row="1" Header="Settings" Padding="12,10">
@@ -140,5 +150,7 @@ SPDX-License-Identifier: MPL-2.0
                     Visibility="Collapsed" Click="KeepOpenButton_Click" />
             <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0" />
         </DockPanel>
+
+        <TextBlock x:Name="VersionText" Grid.Row="5" Margin="0,8,0,0" Foreground="#888" FontSize="12" />
     </Grid>
 </Window>

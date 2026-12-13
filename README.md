@@ -38,6 +38,10 @@ Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't ha
 
 While it works, the window minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done. When it finishes, a Windows notification tells you how it went. If something went wrong, the window comes back and says what to try. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run; click the notification to keep it open.
 
+### Updates
+
+When you open the window and a new version is out, a banner offers it: click **What's new** to read about it, or **Update now** to install it. NT8 Automater restarts as the new version, keeping your settings. It never updates by itself, and runs that start automatically never check, so an update can't change anything on a VPS while nobody is watching. The installed version is shown at the bottom of the window.
+
 ## What It Does
 
 1. Starts NinjaTrader 8. It stops if NinjaTrader is already running.

@@ -20,6 +20,9 @@ static class Program
         // Must come first: the installer and updater start the exe with their own arguments and expect it
         // to handle them and exit. Uninstalling also removes what the app registered with Windows.
         VelopackApp.Build()
+            // Updates are installed only when the user clicks "Update now", never at the next start by themselves.
+            .SetAutoApplyOnStartup(false)
+            .OnRestarted(version => AppUpdates.JustUpdatedTo = version.ToString())
             .OnBeforeUninstallFastCallback(_ =>
             {
                 try { WindowsStartup.SetEnabled(false); } catch { }
