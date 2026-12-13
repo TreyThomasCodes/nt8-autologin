@@ -47,8 +47,10 @@ public sealed class AlertSettings
     /// <summary>A hard-to-guess ntfy topic. ntfy topics are public to anyone who knows the name.</summary>
     public static string NewNtfyTopic()
     {
+        // 16 characters from 32 (5 bits each, no bias since 256 % 32 == 0) = 80 bits: far beyond guessable.
+        // Grouped in fours (e.g. nt8a-ke6z-bviw-7x7p-szu5) because people type it into a phone app by hand.
         const string alphabet = "abcdefghijkmnpqrstuvwxyz23456789"; // no look-alikes (l/1, o/0)
-        var bytes = RandomNumberGenerator.GetBytes(20);
-        return "nt8a-" + new string(bytes.Select(b => alphabet[b % alphabet.Length]).ToArray());
+        var chars = RandomNumberGenerator.GetBytes(16).Select(b => alphabet[b % alphabet.Length]).ToArray();
+        return "nt8a-" + string.Join("-", chars.Chunk(4).Select(group => new string(group)));
     }
 }
