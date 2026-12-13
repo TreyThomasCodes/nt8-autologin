@@ -6,13 +6,39 @@ SPDX-License-Identifier: MPL-2.0
 <Window x:Class="TreyThomasCodes.Nt8Automater.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         Title="NT8 Automater"
-        Width="700" Height="720" MinWidth="560" MinHeight="600"
+        Width="700" Height="630" MinWidth="560" MinHeight="520"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="13"
         Background="#FAFAFA">
     <Window.Resources>
-        <Style TargetType="Button">
+        <!-- Help shown as tooltips: wrapped, shown almost at once, and kept up long enough to read. -->
+        <Style TargetType="ToolTip">
+            <Setter Property="MaxWidth" Value="380" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="InfoMark" TargetType="TextBlock">
+            <Setter Property="Text" Value="&#xE946;" />
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#0B5CAD" />
+            <Setter Property="Margin" Value="6,1,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <sys:String x:Key="PasswordHelp">Saved securely in Windows Credential Manager, only for your Windows account. It's never written to NT8 Automater's logs.</sys:String>
+        <sys:String x:Key="ModeHelp" xml:space="preserve">Your answer to NinjaTrader's "Live Trading or Simulation?" question after login, which decides what NinjaTrader connects to. NT8 Automater answers it for you.
+
+Choose Multi-provider mode if it's turned on in NinjaTrader's options (needed for IBKR, Schwab, Market Replay and other non-NinjaTrader connections). NinjaTrader then doesn't ask, and connecting is left to your NinjaTrader setup: turn on "Connect on start-up" for your connections.
+
+If this doesn't match how NinjaTrader is set up, the run stops instead of guessing.</sys:String>
+        <sys:String x:Key="DelayHelp">How long to let connections and charts load after login before strategies are turned on. Increase it if strategies fail to turn on.</sys:String>        <Style TargetType="Button">
             <Setter Property="Padding" Value="14,6" />
             <Setter Property="MinWidth" Value="80" />
         </Style>
@@ -53,8 +79,12 @@ SPDX-License-Identifier: MPL-2.0
         </StackPanel>
 
         <GroupBox x:Name="SettingsGroup" Grid.Row="1" Header="Settings" Padding="12,10">
-            <Grid>
+            <!-- Two short fields per line (label, field, label, field) to keep the window short. Help is in tooltips,
+                 flagged by an (i) after the label and shown on both the label and the field. -->
+            <Grid ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
@@ -65,60 +95,61 @@ SPDX-License-Identifier: MPL-2.0
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="NinjaTrader username" Style="{StaticResource FieldLabel}" />
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="NinjaTrader username" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
                 <TextBox x:Name="UserBox" Grid.Row="0" Grid.Column="1" Padding="4,3" Margin="0,0,0,8" />
+                <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Margin="0,0,12,8" Background="Transparent"
+                            ToolTip="{StaticResource PasswordHelp}">
+                    <TextBlock Text="NinjaTrader password" VerticalAlignment="Center" />
+                    <TextBlock Style="{StaticResource InfoMark}" />
+                </StackPanel>
+                <PasswordBox x:Name="PassBox" Grid.Row="1" Grid.Column="1" Padding="4,3" Margin="0,0,0,8"
+                             ToolTip="{StaticResource PasswordHelp}" />
 
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Password" Style="{StaticResource FieldLabel}" VerticalAlignment="Top" Margin="0,4,12,0" />
-                <StackPanel Grid.Row="1" Grid.Column="1">
-                    <PasswordBox x:Name="PassBox" Padding="4,3" />
-                    <TextBlock Style="{StaticResource Help}"
-                               Text="Saved securely in Windows Credential Manager, only for your Windows account." />
+                <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" Margin="20,0,12,8" Background="Transparent"
+                            ToolTip="{StaticResource ModeHelp}">
+                    <TextBlock Text="Trading mode" VerticalAlignment="Center" />
+                    <TextBlock Style="{StaticResource InfoMark}" />
+                </StackPanel>
+                <ComboBox x:Name="ModeBox" Grid.Row="0" Grid.Column="3" Padding="6,4" Margin="0,0,0,8"
+                          ToolTip="{StaticResource ModeHelp}">
+                    <ComboBoxItem Tag="Live" Content="Live trading" />
+                    <ComboBoxItem Tag="Simulation" Content="Simulation" />
+                    <ComboBoxItem Tag="MultiProvider" Content="Multi-provider mode" />
+                </ComboBox>
+                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="20,0,12,8" Background="Transparent"
+                            ToolTip="{StaticResource DelayHelp}">
+                    <TextBlock Text="Wait after login" VerticalAlignment="Center" />
+                    <TextBlock Style="{StaticResource InfoMark}" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal" Margin="0,0,0,8"
+                            ToolTip="{StaticResource DelayHelp}">
+                    <TextBox x:Name="DelayBox" Width="60" Padding="4,3" />
+                    <TextBlock Text="seconds" VerticalAlignment="Center" Margin="8,0,0,0" />
                 </StackPanel>
 
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="Trading mode" Style="{StaticResource FieldLabel}" VerticalAlignment="Top" Margin="0,4,12,0" />
-                <StackPanel Grid.Row="2" Grid.Column="1">
-                    <ComboBox x:Name="ModeBox" Padding="6,4">
-                        <ComboBoxItem Tag="Live" Content="Live trading" />
-                        <ComboBoxItem Tag="Simulation" Content="Simulation" />
-                        <ComboBoxItem Tag="MultiProvider" Content="Multi-provider mode (no Live/Simulation question)" />
-                    </ComboBox>
-                    <TextBlock Style="{StaticResource Help}"
-                               Text="Your answer to NinjaTrader's &quot;Live Trading or Simulation?&quot; question. Choose Multi-provider mode if it's turned on in NinjaTrader's options." />
-                </StackPanel>
-
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="NinjaTrader location" Style="{StaticResource FieldLabel}" VerticalAlignment="Top" Margin="0,4,12,0" />
-                <DockPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,8">
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="NinjaTrader location" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
+                <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
                     <Button DockPanel.Dock="Right" Content="Browse..." Margin="8,0,0,0" Click="BrowseButton_Click" />
                     <TextBox x:Name="PathBox" Padding="4,3" VerticalContentAlignment="Center" />
                 </DockPanel>
 
-                <TextBlock Grid.Row="4" Grid.Column="0" Text="Wait after login" Style="{StaticResource FieldLabel}" VerticalAlignment="Top" Margin="0,4,12,0" />
-                <StackPanel Grid.Row="4" Grid.Column="1">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBox x:Name="DelayBox" Width="60" Padding="4,3" />
-                        <TextBlock Text="seconds" VerticalAlignment="Center" Margin="8,0,0,0" />
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource Help}"
-                               Text="Time for connections and charts to load before strategies are turned on." />
-                </StackPanel>
-
-                <TextBlock Grid.Row="5" Grid.Column="0" Text="Strategies to turn on" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
-                <DockPanel Grid.Row="5" Grid.Column="1" Margin="0,0,0,8">
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Strategies to turn on" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
+                <DockPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
                     <Button x:Name="ChooseStrategiesButton" DockPanel.Dock="Right" Content="Choose..." Margin="8,0,0,0" Click="ChooseStrategiesButton_Click" />
-                    <TextBlock x:Name="StrategiesSummary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="StrategiesSummary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                 </DockPanel>
 
-                <TextBlock Grid.Row="6" Grid.Column="0" Text="Remote alerts" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
-                <DockPanel Grid.Row="6" Grid.Column="1" Margin="0,0,0,8">
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Remote alerts" Style="{StaticResource FieldLabel}" Margin="0,0,12,8" />
+                <DockPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
                     <Button x:Name="AlertsButton" DockPanel.Dock="Right" Content="Set up..." Margin="8,0,0,0" Click="AlertsButton_Click" />
-                    <TextBlock x:Name="AlertsSummary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="AlertsSummary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                 </DockPanel>
 
-                <CheckBox x:Name="StartupBox" Grid.Row="7" Grid.ColumnSpan="2" Margin="0,4,0,0"
+                <CheckBox x:Name="StartupBox" Grid.Row="5" Grid.ColumnSpan="4" Margin="0,4,0,0"
                           Content="Run automatically when I sign in to Windows" />
             </Grid>
         </GroupBox>

@@ -309,7 +309,7 @@ public partial class MainWindow : Window
         StrategiesSummary.Text = _strategySelection switch
         {
             StrategySelection.All => "All strategies",
-            _ when _chosenStrategies.Count == 0 => "None chosen yet",
+            _ when _chosenStrategies.Count == 0 => "None chosen",
             _ when _chosenStrategies.Count == 1 => _chosenStrategies[0].ToString(),
             _ => $"{_chosenStrategies.Count} strategies chosen",
         };
