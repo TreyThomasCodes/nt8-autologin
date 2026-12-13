@@ -67,8 +67,11 @@ public sealed class AppSettings
     public TradingMode Mode { get; set; } = TradingMode.Simulation;
     public int ConnectionDelaySeconds { get; set; } = DefaultConnectionDelaySeconds;
 
-    /// <summary>Which strategies a run turns on. New setups must choose; v1 setups keep turning on all of them.</summary>
-    public StrategySelection Strategies { get; set; } = StrategySelection.Chosen;
+    /// <summary>
+    /// Which strategies a run turns on. New setups start at None, which fails safe (nothing is turned on that the user
+    /// didn't pick, and every run says so); v1 setups keep turning on all of them.
+    /// </summary>
+    public StrategySelection Strategies { get; set; } = StrategySelection.None;
 
     /// <summary>The strategies to turn on when <see cref="Strategies"/> is <see cref="StrategySelection.Chosen"/>.</summary>
     public List<StrategyKey> ChosenStrategies { get; set; } = [];

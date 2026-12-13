@@ -30,7 +30,7 @@ Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't ha
      If this doesn't match how NinjaTrader is set up, the tool stops instead of guessing.
    * **NinjaTrader location**: usually already correct. Use **Browse...** if NinjaTrader is installed somewhere else.
    * **Wait after login**: how long to let connections and charts load before turning strategies on. Increase this if strategies fail to enable.
-   * **Active Strategies**: on the right of the window, tick the strategies NT8 Automater should turn on. The list comes from the strategies NinjaTrader has saved, so set them up in NinjaTrader's Strategies tab first (click **Refresh** after adding one while the window is open). Strategies you don't tick are left as they are. You can also choose **All strategies**, or **None** to only start NinjaTrader and log in.
+   * **Active Strategies**: on the right of the window. It starts at **None**, which only starts NinjaTrader and logs in. Choose **Only the strategies I tick** and tick the strategies NT8 Automater should turn on, or **All strategies**. The list comes from the strategies NinjaTrader has saved, so set them up in NinjaTrader's Strategies tab first (click **Refresh** after adding one while the window is open). Strategies you don't tick are left as they are.
    * **Remote alerts**: optional. Click **Set up...** to get a message on your phone or elsewhere when a run finishes; see [Remote alerts](#remote-alerts).
    * **Run automatically when I sign in to Windows**: tick this to have everything happen by itself each time you sign in.
 4. Close NinjaTrader if it's open. The tool needs to start NinjaTrader itself.

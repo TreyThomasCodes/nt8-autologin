@@ -16,10 +16,10 @@ SPDX-License-Identifier: MPL-2.0
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <RadioButton x:Name="AllRadio" GroupName="StrategySelection" Grid.Row="0" Margin="0,0,0,6"
-                     Content="All strategies in NinjaTrader's Strategies tab" />
-        <RadioButton x:Name="NoneRadio" GroupName="StrategySelection" Grid.Row="1" Margin="0,0,0,6"
+        <RadioButton x:Name="NoneRadio" GroupName="StrategySelection" Grid.Row="0" Margin="0,0,0,6"
                      Content="None: only start NinjaTrader and log in" />
+        <RadioButton x:Name="AllRadio" GroupName="StrategySelection" Grid.Row="1" Margin="0,0,0,6"
+                     Content="All strategies in NinjaTrader's Strategies tab" />
         <DockPanel Grid.Row="2" Margin="0,0,0,6">
             <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" Padding="10,2" MinWidth="0"
                     ToolTip="Read the list of strategies from NinjaTrader again." Click="RefreshButton_Click" />
