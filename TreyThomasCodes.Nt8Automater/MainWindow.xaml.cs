@@ -50,6 +50,11 @@ public partial class MainWindow : Window
         };
 
         VersionText.Text = AppUpdates.CurrentVersion is { } version ? $"Version {version}" : "Development build";
+        if (AppUpdates.CurrentVersion is not null)
+        {
+            BetaBox.IsChecked = AppSettings.Load().BetaUpdates;
+            BetaBox.Visibility = Visibility.Visible;
+        }
         if (AppUpdates.JustUpdatedTo is { } updatedTo)
             StatusText.Text = $"Updated to version {updatedTo}.";
 
@@ -81,16 +86,58 @@ public partial class MainWindow : Window
     UpdateOffer? _updateOffer;
     bool _updating;
 
+    bool BetaUpdates => BetaBox.IsChecked == true;
+
     async Task ShowUpdateIfAvailableAsync()
     {
-        _updateOffer = await AppUpdates.CheckAsync();
+        // No toggling or installing mid-check, so the banner always matches the checkbox.
+        BetaBox.IsEnabled = UpdateButton.IsEnabled = false;
+        try { _updateOffer = await AppUpdates.CheckAsync(BetaUpdates); }
+        finally
+        {
+            BetaBox.IsEnabled = !_updating;
+            UpdateButton.IsEnabled = !_updating && _cts is null;
+        }
         if (_updateOffer is null)
+        {
+            UpdateBanner.Visibility = Visibility.Collapsed;
             return;
+        }
 
         UpdateText.Text = _updateOffer is UpdateOffer.ReadyToApply
             ? $"Version {_updateOffer.Version} is downloaded and ready to install."
             : $"A new version of NT8 Automater ({_updateOffer.Version}) is available.";
         UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    async void BetaBox_Click(object sender, RoutedEventArgs e)
+    {
+        if (BetaUpdates && MessageBox.Show(this,
+                "Beta versions let you try new features before everyone else, but they may have problems.\n\n" +
+                "Don't use them on the computer you trade live with. Updates are still only installed when you click Update now.\n\n" +
+                "Offer beta versions?",
+                "NT8 Automater", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        {
+            BetaBox.IsChecked = false;
+            return;
+        }
+
+        try
+        {
+            var settings = AppSettings.Load();
+            settings.BetaUpdates = BetaUpdates;
+            settings.Save();
+        }
+        catch (Exception ex)
+        {
+            Log.FileOnly(ex.ToString());
+            MessageBox.Show(this, $"This setting couldn't be saved:\n\n{ex.Message}", "NT8 Automater",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            BetaBox.IsChecked = !BetaUpdates;
+            return;
+        }
+
+        await ShowUpdateIfAvailableAsync();
     }
 
     void WhatsNewButton_Click(object sender, RoutedEventArgs e)
@@ -105,12 +152,12 @@ public partial class MainWindow : Window
             return;
 
         _updating = true;
-        RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = false;
+        RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = BetaBox.IsEnabled = false;
         UpdateText.Text = "Downloading the update...";
         try
         {
             // Closes this window and starts the new version once it's installed.
-            await AppUpdates.InstallAndRestartAsync(_updateOffer,
+            await AppUpdates.InstallAndRestartAsync(_updateOffer, BetaUpdates,
                 percent => Dispatcher.BeginInvoke(() => UpdateText.Text = $"Downloading the update... {percent}%"));
         }
         catch (Exception ex)
@@ -119,7 +166,7 @@ public partial class MainWindow : Window
             UpdateText.Text = "The update couldn't be installed. Check your internet connection and try again, " +
                               "or download the latest version from the website (What's new).";
             _updating = false;
-            RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = true;
+            RunButton.IsEnabled = SaveButton.IsEnabled = UpdateButton.IsEnabled = BetaBox.IsEnabled = true;
         }
     }
 

@@ -79,6 +79,9 @@ public sealed class AppSettings
     /// <summary>Remote alerts and check-ins.</summary>
     public AlertSettings Alerts { get; set; } = new();
 
+    /// <summary>Offer beta versions (GitHub pre-releases) as updates too. For testers; off by default.</summary>
+    public bool BetaUpdates { get; set; }
+
     /// <summary>Set once the user has accepted moving a v1 (environment variable) setup; stops the offer reappearing.</summary>
     public bool V1MigrationDone { get; set; }
 

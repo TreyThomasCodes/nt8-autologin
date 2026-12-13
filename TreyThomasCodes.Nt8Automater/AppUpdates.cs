@@ -22,7 +22,8 @@ public abstract record UpdateOffer(string Version)
 /// <summary>
 /// Checks GitHub Releases for a newer version and installs it, but only when the user clicks: never on its own,
 /// because an unattended update on a trading VPS could break things nobody is there to notice. Only works in an
-/// installed copy (Setup.exe or the portable zip); development builds never check.
+/// installed copy (Setup.exe or the portable zip); development builds never check. Beta versions (GitHub pre-releases,
+/// tags like v2.1.0-beta.1) are offered only to testers who opt in (<see cref="Settings.AppSettings.BetaUpdates"/>).
 /// </summary>
 public static class AppUpdates
 {
@@ -47,12 +48,13 @@ public static class AppUpdates
     /// <summary>The page describing a release, for "What's new".</summary>
     public static string ReleasePage(string version) => $"{RepoUrl}/releases/tag/v{version}";
 
-    static UpdateManager? CreateManager()
+    static UpdateManager? CreateManager(bool beta)
     {
         try
         {
-            // Pre-releases (tags like v2.1.0-beta.1) are never offered.
-            var manager = new UpdateManager(new GithubSource(RepoUrl, accessToken: null, prerelease: false));
+            // Pre-releases (tags like v2.1.0-beta.1) are offered only with beta updates on. Turning them off never
+            // downgrades: a tester stays on their beta until a newer regular version comes out (2.1.0 > 2.1.0-beta.1).
+            var manager = new UpdateManager(new GithubSource(RepoUrl, accessToken: null, prerelease: beta));
             return manager.IsInstalled ? manager : null;
         }
         catch (Exception ex)
@@ -63,14 +65,15 @@ public static class AppUpdates
     }
 
     /// <summary>What to offer, or null if up to date, not installed, or GitHub couldn't be reached.</summary>
-    public static async Task<UpdateOffer?> CheckAsync()
+    public static async Task<UpdateOffer?> CheckAsync(bool beta)
     {
-        var manager = CreateManager();
+        var manager = CreateManager(beta);
         if (manager is null)
             return null;
         try
         {
-            if (manager.UpdatePendingRestart is { } pending)
+            // A beta downloaded before beta updates were turned off isn't offered any more.
+            if (manager.UpdatePendingRestart is { } pending && (beta || !pending.Version.IsPrerelease))
                 return new UpdateOffer.ReadyToApply(pending.Version.ToString(), pending);
 
             var info = await manager.CheckForUpdatesAsync();
@@ -85,9 +88,9 @@ public static class AppUpdates
     }
 
     /// <summary>Downloads the update if needed, then closes the app, installs it and starts the new version.</summary>
-    public static async Task InstallAndRestartAsync(UpdateOffer offer, Action<int> progress)
+    public static async Task InstallAndRestartAsync(UpdateOffer offer, bool beta, Action<int> progress)
     {
-        var manager = CreateManager() ?? throw new InvalidOperationException("This copy of NT8 Automater wasn't installed, so it can't update itself.");
+        var manager = CreateManager(beta) ?? throw new InvalidOperationException("This copy of NT8 Automater wasn't installed, so it can't update itself.");
         var asset = offer switch
         {
             UpdateOffer.ReadyToApply ready => ready.Asset,

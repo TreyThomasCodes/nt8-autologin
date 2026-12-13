@@ -173,6 +173,14 @@ If this doesn't match how NinjaTrader is set up, the run stops instead of guessi
             <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12,0,8,0" />
         </DockPanel>
 
-        <TextBlock x:Name="VersionText" Grid.Row="4" Grid.ColumnSpan="2" Margin="0,8,0,0" Foreground="#888" FontSize="12" />
+        <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
+            <TextBlock x:Name="VersionText" VerticalAlignment="Center" Foreground="#888" FontSize="12" />
+            <!-- Only in installed copies, which are the only ones that update. Saved as soon as it's ticked. -->
+            <CheckBox x:Name="BetaBox" Visibility="Collapsed" Margin="16,0,0,0" VerticalAlignment="Center"
+                      Foreground="#888" FontSize="12" Content="Offer beta versions (for testers)"
+                      ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000"
+                      ToolTip="Beta versions let you try new features before everyone else, but they may have problems. Don't use them on the computer you trade live with. Turning this off doesn't go back to the regular version: you keep the beta until the next regular version comes out."
+                      Click="BetaBox_Click" />
+        </StackPanel>
     </Grid>
 </Window>

@@ -2,7 +2,7 @@ name: Release
 
 # Push a tag like v2.1.0 to build and publish a release. The tag is the version: nothing in the repo
 # needs updating first. Tags with a suffix (v2.1.0-beta.1) become GitHub pre-releases, which installed
-# copies don't offer as updates.
+# copies offer as updates only if "Offer beta versions" is ticked.
 
 on:
   push:
@@ -50,13 +50,16 @@ jobs:
         run: dotnet tool install -g vpk --version 1.2.161
 
       # The previous release lets vpk build a delta package, so updates only download what changed.
-      # Fails harmlessly when there is no previous Velopack release (e.g. the first one).
+      # A beta is built against the latest release including betas (what testers have), a regular
+      # release against the previous regular one. Fails harmlessly when there is no previous Velopack
+      # release (e.g. the first one).
       - name: Download previous release
         continue-on-error: true
         run: >
           vpk download github
           --repoUrl ${{ github.server_url }}/${{ github.repository }}
           --token ${{ secrets.GITHUB_TOKEN }}
+          ${{ steps.version.outputs.prerelease == 'true' && '--pre' || '' }}
           -o releases
 
       - name: Package
