@@ -25,6 +25,8 @@ dotnet run --project TreyThomasCodes.Nt8Automater               # window
 dotnet run --project TreyThomasCodes.Nt8Automater -- --headless # no window
 ```
 
+Releases: push a tag like `v2.1.0` and `.github/workflows/release.yml` builds a self-contained win-x64 publish with that version (`-p:Version`; the csproj's `0.0.0-dev` is only for local builds) and packages it with Velopack (`vpk`, pinned to the same version as the `Velopack` package) into `NT8Automater-Setup.exe` (per-user install, no admin), `NT8Automater-Portable.zip` and the update files. Tags with a suffix become pre-releases. The Velopack package id `TreyThomasCodes.Nt8Automater` is also the install folder (`%LOCALAPPDATA%\TreyThomasCodes.Nt8Automater\current\`): never change it after a release, and keep it different from the data folder `%LOCALAPPDATA%\NT8Automater` (logs), or Setup sees the data folder as an existing install. `VelopackApp.Build()...Run()` must stay the first thing in `Program.Main`; its uninstall hook removes the startup entry and the notification registration.
+
 Targets `net10.0-windows10.0.19041.0` (.NET 10 LTS; .NET 8 went out of support in November 2026) (minimum Windows 10 1903, required by the notifications package) with WPF. Requires Windows for both building and running (FlaUI uses Windows UI Automation). Do not enable `InvariantGlobalization`: WPF crashes at startup with it.
 
 ## Configuration

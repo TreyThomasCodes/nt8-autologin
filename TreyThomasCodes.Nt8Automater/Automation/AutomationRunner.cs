@@ -26,7 +26,7 @@ public static class AutomationRunner
     public static RunOutcome Execute(Func<AutomationOptions> getOptions, CancellationToken ct)
     {
         Log.StartNewFile();
-        Log.FileOnly($"NT8Automater {Assembly.GetExecutingAssembly().GetName().Version} on {Environment.OSVersion}");
+        Log.FileOnly($"NT8Automater {Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion} on {Environment.OSVersion}");
 
         int exitCode;
         string summary;

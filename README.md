@@ -19,10 +19,9 @@ Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't ha
 
 ![The NT8 Automater window after a successful run](docs/images/main-window.png)
 
-1. Download `nt8-autologin-win-x64-self-contained.zip` from the [latest release](../../releases/latest).
-2. Extract it to a folder that will stay put, such as `Documents\NT8 Automater`.
-3. Double-click `NT8Automater.exe`. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
-4. Fill in:
+1. Download `NT8Automater-Setup.exe` from the [latest release](../../releases/latest).
+2. Double-click it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. It installs for your Windows account only (no administrator password needed), adds NT8 Automater to the Start menu and desktop, and opens it.
+3. Fill in:
    * **NinjaTrader username** and **Password**: the ones you use to log in to NinjaTrader. The password is saved securely in Windows Credential Manager, only for your Windows account.
    * **Trading mode**: decides who's responsible for NinjaTrader's connection.
      * **Live trading** or **Simulation**: NinjaTrader normally asks "Live Trading or Simulation?" after login, and the answer decides what it connects to. NT8 Automater answers it for you.
@@ -34,8 +33,8 @@ Starts NinjaTrader 8, logs you in, and turns on your strategies, so you don't ha
    * **Strategies to turn on**: click **Choose...** and tick the strategies NT8 Automater should turn on. The list comes from the strategies NinjaTrader has saved, so set them up in NinjaTrader's Strategies tab first. Strategies you don't tick are left as they are. You can also choose **All strategies**.
    * **Remote alerts**: optional. Click **Set up...** to get a message on your phone or elsewhere when a run finishes; see [Remote alerts](#remote-alerts).
    * **Run automatically when I sign in to Windows**: tick this to have everything happen by itself each time you sign in.
-5. Close NinjaTrader if it's open. The tool needs to start NinjaTrader itself.
-6. Click **Save and run now**.
+4. Close NinjaTrader if it's open. The tool needs to start NinjaTrader itself.
+5. Click **Save and run now**.
 
 While it works, the window minimizes itself so it doesn't get in NinjaTrader's way. Don't use the mouse or keyboard until it's done. When it finishes, a Windows notification tells you how it went. If something went wrong, the window comes back and says what to try. When it starts automatically at sign-in, the window closes itself 15 seconds after a successful run; click the notification to keep it open.
 
@@ -108,7 +107,7 @@ Nobody may be watching the screen on a VPS, so check the notification centre or 
 
 ## Advanced: Scripts and Task Scheduler
 
-Run `NT8Automater.exe --headless` to run without a window, for example from Task Scheduler. It uses the settings saved in the window, and these environment variables override them:
+Run `NT8Automater.exe --headless` to run without a window, for example from Task Scheduler. Once installed, it's at `%LOCALAPPDATA%\TreyThomasCodes.Nt8Automater\current\NT8Automater.exe`; that path stays the same across updates. It uses the settings saved in the window, and these environment variables override them:
 
 * `NT8A_USER` and `NT8A_PASS`: NinjaTrader username and password. If either is set, both are taken from the environment instead of Credential Manager.
 * `NT8A_PATH`: path to NinjaTrader.exe.
@@ -133,7 +132,7 @@ v1 was configured only with the environment variables above. The first time you 
 
 If you say no, you'll be asked again next time.
 
-v1 was named `TreyThomasCodes.Nt8Automater.exe`; v2 is `NT8Automater.exe`.
+v1 was named `TreyThomasCodes.Nt8Automater.exe` and came as a zip; v2 is `NT8Automater.exe` and comes with an installer. Once v2 is set up, you can delete v1's folder.
 
 ## License
 

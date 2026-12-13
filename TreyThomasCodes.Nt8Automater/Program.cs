@@ -1,12 +1,14 @@
-﻿/*
+/*
  * SPDX-FileCopyrightText: © 2024 Trey Thomas <trey@treythomas.codes>
  *
  * SPDX-License-Identifier: MPL-2.0
  */
 
 using System.Runtime.InteropServices;
+using CommunityToolkit.WinUI.Notifications;
 using TreyThomasCodes.Nt8Automater.Automation;
 using TreyThomasCodes.Nt8Automater.Settings;
+using Velopack;
 
 namespace TreyThomasCodes.Nt8Automater;
 
@@ -15,6 +17,16 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        // Must come first: the installer and updater start the exe with their own arguments and expect it
+        // to handle them and exit. Uninstalling also removes what the app registered with Windows.
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ =>
+            {
+                try { WindowsStartup.SetEnabled(false); } catch { }
+                try { ToastNotificationManagerCompat.Uninstall(); } catch { }
+            })
+            .Run();
+
         DesktopNotifier.Initialize();
 
         // Started by a click on a notification after the run that showed it had exited: either just

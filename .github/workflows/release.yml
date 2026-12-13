@@ -1,5 +1,9 @@
 name: Release
 
+# Push a tag like v2.1.0 to build and publish a release. The tag is the version: nothing in the repo
+# needs updating first. Tags with a suffix (v2.1.0-beta.1) become GitHub pre-releases, which installed
+# copies don't offer as updates.
+
 on:
   push:
     tags:
@@ -7,6 +11,11 @@ on:
 
 permissions:
   contents: write
+
+env:
+  # Velopack package id: also the install folder (%LOCALAPPDATA%\<id>). Never change it after a release,
+  # or installed copies stop receiving updates. Must differ from the app's data folder (NT8Automater).
+  PACK_ID: TreyThomasCodes.Nt8Automater
 
 jobs:
   release:
@@ -20,31 +29,63 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Publish self-contained
+      - name: Version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$($version.Contains('-').ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Publish
         run: >
           dotnet publish TreyThomasCodes.Nt8Automater/TreyThomasCodes.Nt8Automater.csproj
           -c Release
           -r win-x64
           --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -o publish/self-contained
+          -p:Version=${{ steps.version.outputs.version }}
+          -o publish
 
-      - name: Publish framework-dependent
+      - name: Install Velopack CLI
+        run: dotnet tool install -g vpk --version 1.2.161
+
+      # The previous release lets vpk build a delta package, so updates only download what changed.
+      # Fails harmlessly when there is no previous Velopack release (e.g. the first one).
+      - name: Download previous release
+        continue-on-error: true
         run: >
-          dotnet publish TreyThomasCodes.Nt8Automater/TreyThomasCodes.Nt8Automater.csproj
-          -c Release
-          -o publish/framework-dependent
+          vpk download github
+          --repoUrl ${{ github.server_url }}/${{ github.repository }}
+          --token ${{ secrets.GITHUB_TOKEN }}
+          -o releases
 
-      - name: Zip artifacts
+      - name: Package
+        run: >
+          vpk pack
+          --packId ${{ env.PACK_ID }}
+          --packVersion ${{ steps.version.outputs.version }}
+          --packDir publish
+          --mainExe NT8Automater.exe
+          --packTitle "NT8 Automater"
+          --packAuthors "Trey Thomas"
+          --runtime win-x64
+          -o releases
+
+      # Friendlier download names. Update checks only use releases.win.json and the .nupkg files.
+      - name: Rename downloads
+        shell: pwsh
         run: |
-          Compress-Archive -Path publish/self-contained/* -DestinationPath nt8-autologin-win-x64-self-contained.zip
-          Compress-Archive -Path publish/framework-dependent/* -DestinationPath nt8-autologin-win-x64.zip
+          Move-Item releases/${{ env.PACK_ID }}-win-Setup.exe releases/NT8Automater-Setup.exe
+          Move-Item releases/${{ env.PACK_ID }}-win-Portable.zip releases/NT8Automater-Portable.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
+          prerelease: ${{ steps.version.outputs.prerelease }}
           files: |
-            nt8-autologin-win-x64-self-contained.zip
-            nt8-autologin-win-x64.zip
+            releases/NT8Automater-Setup.exe
+            releases/NT8Automater-Portable.zip
+            releases/${{ env.PACK_ID }}-${{ steps.version.outputs.version }}-*.nupkg
+            releases/releases.win.json
+            releases/RELEASES

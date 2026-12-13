@@ -14,13 +14,18 @@
     <Product>NT8 Automater</Product>
     <!-- Becomes the exe's file description, which Windows shows as the app name on notifications. -->
     <AssemblyTitle>NT8 Automater</AssemblyTitle>
-    <Version>2.0.0</Version>
+    <!-- Releases set the version from the git tag (v2.1.0 -> 2.1.0): see .github/workflows/release.yml.
+         Anything built locally says so in its logs. -->
+    <Version>0.0.0-dev</Version>
+    <!-- The app is English-only: don't ship translations of .NET's own messages (~17 MB). -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.WinUI.Notifications" Version="7.1.2" />
     <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
   <ItemGroup>
