@@ -2,8 +2,14 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# Files that can't carry a header of their own.
+# Files that can't carry a header of their own, or shouldn't (CLAUDE.md is read by every agent
+# session, so a header there costs tokens each time).
 version = 1
+
+[[annotations]]
+path = "CLAUDE.md"
+SPDX-FileCopyrightText = "© 2026 Trey Thomas <trey@treythomas.codes>"
+SPDX-License-Identifier = "MPL-2.0"
 
 [[annotations]]
 path = "TreyThomasCodes.Nt8Automater.sln"
