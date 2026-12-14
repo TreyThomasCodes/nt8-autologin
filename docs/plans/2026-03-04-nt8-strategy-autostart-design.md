@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # NinjaTrader 8 Strategy Auto-Start Design
 
 ## Problem

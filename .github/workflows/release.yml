@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+#
+# SPDX-License-Identifier: MPL-2.0
+
 name: Release
 
 # Push a tag like v2.1.0 to build and publish a release. The tag is the version: nothing in the repo

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # NT8 Strategy Auto-Start Implementation Plan
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.

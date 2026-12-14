@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Files that can't carry a header of their own.
+version = 1
+
+[[annotations]]
+path = "TreyThomasCodes.Nt8Automater.sln"
+SPDX-FileCopyrightText = "© 2024 Trey Thomas <trey@treythomas.codes>"
+SPDX-License-Identifier = "MPL-2.0"
+
+[[annotations]]
+path = [
+    "TreyThomasCodes.Nt8Automater/Assets/NT8Automater.ico",
+    "docs/images/main-window.png",
+    "docs/images/remote-alerts.png",
+]
+SPDX-FileCopyrightText = "© 2026 Trey Thomas <trey@treythomas.codes>"
+SPDX-License-Identifier = "MPL-2.0"
