@@ -142,7 +142,7 @@ public static class NinjaTraderAutomator
         if (controlCenter is not null && o.Mode != TradingMode.MultiProvider && !modeChosen)
             throw new AutomationException(
                 $"NinjaTrader didn't ask whether to use Live Trading or Simulation, so it's in multi-provider mode. Your {modeName} setting can't be applied.",
-                "If you use multi-provider mode on purpose, set Trading mode to Multi-provider mode in NT8 Automater. " +
+                "If you use multi-provider mode on purpose, set Trading mode to Multi-provider in NT8 Automater. " +
                 "Otherwise turn multi-provider mode off in NinjaTrader's options. NinjaTrader was left open and no strategies were turned on.");
 
         var ccWindow = controlCenter?.AsWindow()

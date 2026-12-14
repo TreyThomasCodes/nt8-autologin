@@ -36,7 +36,7 @@ SPDX-License-Identifier: MPL-2.0
         <sys:String x:Key="PasswordHelp">Saved securely in Windows Credential Manager, only for your Windows account. It's never written to NT8 Automater's logs.</sys:String>
         <sys:String x:Key="ModeHelp" xml:space="preserve">Your answer to NinjaTrader's "Live Trading or Simulation?" question after login, which decides what NinjaTrader connects to. NT8 Automater answers it for you.
 
-Choose Multi-provider mode if it's turned on in NinjaTrader's options (needed for IBKR, Schwab, Market Replay and other non-NinjaTrader connections). NinjaTrader then doesn't ask, and connecting is left to your NinjaTrader setup: turn on "Connect on start-up" for your connections.
+Choose Multi-provider if it's turned on in NinjaTrader's options (needed for IBKR, Schwab, Market Replay and other non-NinjaTrader connections). NinjaTrader then doesn't ask, and connecting is left to your NinjaTrader setup: turn on "Connect on start-up" for your connections.
 
 If this doesn't match how NinjaTrader is set up, the run stops instead of guessing.</sys:String>
         <sys:String x:Key="DelayHelp">How long to let connections and charts load after login before strategies are turned on. Increase it if strategies fail to turn on.</sys:String>
@@ -115,7 +115,7 @@ If this doesn't match how NinjaTrader is set up, the run stops instead of guessi
                           ToolTip="{StaticResource ModeHelp}">
                     <ComboBoxItem Tag="Live" Content="Live trading" />
                     <ComboBoxItem Tag="Simulation" Content="Simulation" />
-                    <ComboBoxItem Tag="MultiProvider" Content="Multi-provider mode" />
+                    <ComboBoxItem Tag="MultiProvider" Content="Multi-provider" />
                 </ComboBox>
                 <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="20,0,12,8" Background="Transparent"
                             ToolTip="{StaticResource DelayHelp}">
