@@ -459,6 +459,9 @@ public partial class MainWindow : Window
     {
         _lines.Add(new LogLine(
             "Please don't use the mouse or keyboard until NT8 Automater has finished: it uses them in NinjaTrader.", HintBrush));
+        // Bold amber so the countdown stands out from the usual status messages.
+        StatusText.FontWeight = FontWeights.Bold;
+        StatusText.Foreground = WarnBrush;
         try
         {
             for (var left = StartCountdownSeconds; left > 0; left--)
@@ -471,6 +474,11 @@ public partial class MainWindow : Window
         catch (OperationCanceledException)
         {
             return false;
+        }
+        finally
+        {
+            StatusText.ClearValue(TextBlock.FontWeightProperty);
+            StatusText.ClearValue(TextBlock.ForegroundProperty);
         }
     }
 
