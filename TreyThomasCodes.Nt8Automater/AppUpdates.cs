@@ -54,6 +54,8 @@ public static class AppUpdates
         {
             // Pre-releases (tags like v2.1.0-beta.1) are offered only with beta updates on. Turning them off never
             // downgrades: a tester stays on their beta until a newer regular version comes out (2.1.0 > 2.1.0-beta.1).
+            // To test updates locally, temporarily use a SimpleFileSource on a folder holding two `vpk pack` outputs:
+            // GitHub can't serve unpublished versions.
             var manager = new UpdateManager(new GithubSource(RepoUrl, accessToken: null, prerelease: beta));
             return manager.IsInstalled ? manager : null;
         }

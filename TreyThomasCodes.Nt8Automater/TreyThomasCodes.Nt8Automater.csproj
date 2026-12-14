@@ -24,9 +24,14 @@ SPDX-License-Identifier: MPL-2.0
     <Version>0.0.0-dev</Version>
     <!-- The app is English-only: don't ship translations of .NET's own messages (~17 MB). -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <!-- Drawn from Assets/icon.svg. Also used by the windows' title bars, shortcuts and notifications. -->
+    <!-- Drawn from Assets/icon.svg. Also used by the windows' title bars, shortcuts and notifications, and by
+         Setup.exe (vpk pack's icon option in release.yml). If the SVG changes, regenerate this at 16-256 px, PNG entries. -->
     <ApplicationIcon>Assets\NT8Automater.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <Target Name="RejectInvariantGlobalization" BeforeTargets="Build">
+    <Error Condition="'$(InvariantGlobalization)' == 'true'" Text="InvariantGlobalization must stay off: WPF crashes at startup with it." />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.WinUI.Notifications" Version="7.1.2" />

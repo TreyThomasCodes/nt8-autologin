@@ -6,7 +6,7 @@ name: Release
 
 # Push a tag like v2.1.0 to build and publish a release. The tag is the version: nothing in the repo
 # needs updating first. Tags with a suffix (v2.1.0-beta.1) become GitHub pre-releases, which installed
-# copies offer as updates only if "Offer beta versions" is ticked.
+# copies offer as updates only if Updates is set to Beta in the window.
 
 on:
   push:

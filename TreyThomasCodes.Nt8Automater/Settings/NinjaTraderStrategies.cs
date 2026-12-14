@@ -45,6 +45,7 @@ public static class NinjaTraderStrategies
             // Read-only, and closed straight away. NinjaTrader uses SQLite's rollback journal, where a reader
             // briefly holds up NinjaTrader's writes, so keep this to one quick query. "Default Timeout" is how
             // long to wait if NinjaTrader is in the middle of writing. No pooling, so the file isn't kept open.
+            // Never copy the file to read it instead: a copy made without the lock can be torn mid-write.
             var connectionString = new SqliteConnectionStringBuilder
             {
                 DataSource = DatabasePath,
