@@ -58,7 +58,14 @@ public static class NinjaTraderAutomator
         FlaUiApplication app;
         try
         {
-            app = FlaUiApplication.Launch(new ProcessStartInfo(o.NinjaTraderPath));
+            // Start NinjaTrader in its own folder, as its shortcut does. Otherwise it inherits our
+            // working directory, often our self-contained install folder full of .NET Core runtime
+            // DLLs. The C# compiler looks there first for bare references like System.dll, so
+            // NinjaScript (even NinjaTrader's own files) fails to compile with netstandard errors.
+            app = FlaUiApplication.Launch(new ProcessStartInfo(o.NinjaTraderPath)
+            {
+                WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(o.NinjaTraderPath))!,
+            });
         }
         catch (Exception ex)
         {
