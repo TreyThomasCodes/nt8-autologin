@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+name: REUSE
+
+# Fails when a file has no license info (an SPDX header, or an entry in REUSE.toml).
+# Check locally on Windows with: pipx run --spec "reuse[charset-normalizer]" reuse lint
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  reuse:
+    # Docker action: Linux runners only.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: REUSE lint
+        uses: fsfe/reuse-action@v6
