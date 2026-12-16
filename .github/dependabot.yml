@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: © 2026 Trey Thomas <trey@treythomas.codes>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Monthly update pull requests, one per ecosystem. Security fixes come as soon as they're
+# published, separately (turned on in the repository's settings).
+#
+# Dependabot can't see the Velopack CLI version in release.yml (`dotnet tool install -g vpk`):
+# when it updates the Velopack package, update that version to match in the same pull request.
+
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      nuget:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]

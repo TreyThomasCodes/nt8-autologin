@@ -58,6 +58,7 @@ jobs:
           -p:Version=${{ steps.version.outputs.version }}
           -o publish
 
+      # Keep this version the same as the Velopack package in the .csproj.
       - name: Install Velopack CLI
         run: dotnet tool install -g vpk --version 1.2.161
 
