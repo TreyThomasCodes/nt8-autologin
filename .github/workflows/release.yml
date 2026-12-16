@@ -36,8 +36,16 @@ jobs:
       - name: Version from tag
         id: version
         shell: pwsh
+        env:
+          # Passed through the environment, never pasted into the script: a tag name is text someone
+          # chose, and pasted text would run as part of the script.
+          TAG: ${{ github.ref_name }}
         run: |
-          $version = '${{ github.ref_name }}'.TrimStart('v')
+          $version = $env:TAG -replace '^v', ''
+          # Later steps put the version on command lines, so refuse anything but a plain version number.
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "The tag '$env:TAG' isn't a version like v2.1.0 or v2.1.0-beta.1."
+          }
           "version=$version" >> $env:GITHUB_OUTPUT
           "prerelease=$($version.Contains('-').ToString().ToLower())" >> $env:GITHUB_OUTPUT
 
@@ -86,14 +94,25 @@ jobs:
           Move-Item releases/${{ env.PACK_ID }}-win-Setup.exe releases/NT8Automater-Setup.exe
           Move-Item releases/${{ env.PACK_ID }}-win-Portable.zip releases/NT8Automater-Portable.zip
 
+      # GitHub's own CLI (already on the runner) rather than a third-party action: this step holds the
+      # token that can publish releases, and installed copies trust whatever is published.
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          generate_release_notes: true
-          prerelease: ${{ steps.version.outputs.prerelease }}
-          files: |
-            releases/NT8Automater-Setup.exe
-            releases/NT8Automater-Portable.zip
-            releases/${{ env.PACK_ID }}-${{ steps.version.outputs.version }}-*.nupkg
-            releases/releases.win.json
-            releases/RELEASES
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          $packages = @(Get-ChildItem "releases/${env:PACK_ID}-${env:VERSION}-*.nupkg")
+          if ($packages.Count -eq 0) { throw "No update package was built for version $env:VERSION." }
+          $files = @(
+            'releases/NT8Automater-Setup.exe'
+            'releases/NT8Automater-Portable.zip'
+            'releases/releases.win.json'
+            'releases/RELEASES'
+          ) + $packages.FullName
+          $flags = @('--generate-notes', '--verify-tag')
+          if ($env:PRERELEASE -eq 'true') { $flags += '--prerelease' }
+          gh release create $env:TAG @files @flags
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
